@@ -331,6 +331,16 @@
       mapTypeId: "roadmap", mapTypeControl: true,
       streetViewControl: false, fullscreenControl: true, zoomControl: true
     });
+    // 表示領域の大きさが変わったら（タブ表示・画面リサイズ等）地図の内部サイズを同期する。
+    // 同期しないと、地図が小さく描かれたまま周囲がグレーになったり、拡大縮小がずれたりする。
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        if (!gmap) return;
+        var c = gmap.getCenter();
+        google.maps.event.trigger(gmap, "resize");
+        if (c) gmap.setCenter(c);
+      }).observe(document.getElementById("map"));
+    }
     if (pts.length >= 2) drawMapCourse();
   };
 
@@ -618,7 +628,9 @@
     if (name === "map") {
       setTimeout(function () {
         if (!gmap) return;
+        var c = gmap.getCenter();
         google.maps.event.trigger(gmap, "resize");
+        if (c) gmap.setCenter(c);
         if (!mapSizedOnce) {
           mapSizedOnce = true;
           if (courseLine) fitCourse();
