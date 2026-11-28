@@ -325,6 +325,15 @@
     gmap.fitBounds(b, 20);
   }
 
+  // 地図の内部サイズを表示領域に同期する。refit=trueならコース全体が収まるよう再フィットする。
+  function syncMapSize(refit) {
+    if (!gmap) return;
+    var c = gmap.getCenter();
+    google.maps.event.trigger(gmap, "resize");
+    if (refit && pts.length >= 2) fitCourse();
+    else if (c) gmap.setCenter(c);
+  }
+
   window.__gpxMapReady = function () {
     gmap = new google.maps.Map(document.getElementById("map"), {
       center: { lat: 35.5, lng: 138.7 }, zoom: 11,
@@ -334,14 +343,13 @@
     // 表示領域の大きさが変わったら（タブ表示・画面リサイズ等）地図の内部サイズを同期する。
     // 同期しないと、地図が小さく描かれたまま周囲がグレーになったり、拡大縮小がずれたりする。
     if (window.ResizeObserver) {
-      new ResizeObserver(function () {
-        if (!gmap) return;
-        var c = gmap.getCenter();
-        google.maps.event.trigger(gmap, "resize");
-        if (c) gmap.setCenter(c);
-      }).observe(document.getElementById("map"));
+      new ResizeObserver(function () { syncMapSize(false); }).observe(document.getElementById("map"));
     }
     if (pts.length >= 2) drawMapCourse();
+    // 初期表示直後はレイアウトがまだ落ち着いていないことがあるため、時間差でも再同期する
+    [400, 1200, 2500].forEach(function (ms) {
+      setTimeout(function () { syncMapSize(pts.length >= 2); }, ms);
+    });
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -628,14 +636,13 @@
     if (name === "map") {
       setTimeout(function () {
         if (!gmap) return;
-        var c = gmap.getCenter();
-        google.maps.event.trigger(gmap, "resize");
-        if (c) gmap.setCenter(c);
-        if (!mapSizedOnce) {
-          mapSizedOnce = true;
-          if (courseLine) fitCourse();
-          else gmap.setCenter({ lat: 35.5, lng: 138.7 });
-        }
+        var first = !mapSizedOnce;
+        mapSizedOnce = true;
+        syncMapSize(first && !!courseLine);
+        if (first && !courseLine) gmap.setCenter({ lat: 35.5, lng: 138.7 });
+        // レイアウトが遅れて確定する場合に備え、少し置いてもう一度同期する
+        setTimeout(function () { syncMapSize(false); }, 300);
+        setTimeout(function () { syncMapSize(false); }, 900);
       }, 30);
     }
     if (name === "chart") {
