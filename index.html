@@ -103,6 +103,7 @@
   <button class="btn" id="locateBtn" type="button">現在地を表示</button>
   <button class="btn secondary" id="followBtn" type="button">追従：OFF</button>
   <button class="btn secondary" id="fitBtn" type="button">コース全体</button>
+  <button class="btn secondary" id="notifyBtn" type="button">エイド通知：OFF</button>
 </div>
 <div id="msg"></div>
 </div><!-- /panelPos -->
@@ -179,6 +180,43 @@
     try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch (e) {}
   }
 
+  // ---------- エイド接近通知 ----------
+  var NOTIFY_KEY = "gpxRaceSupport.aidNotify";
+  var NOTIFY_DIST = 500;   // エイドの何m手前で知らせるか
+  var notifyOn = false;
+  try { notifyOn = localStorage.getItem(NOTIFY_KEY) === "1"; } catch (e) { notifyOn = false; }
+  var notifiedAids = {};   // 通知済みのエイド（キー: エイド名）。コース読込でリセット
+
+  function updateNotifyBtn() {
+    var b = $("notifyBtn");
+    if (!b) return;
+    b.textContent = "エイド通知：" + (notifyOn ? "ON" : "OFF");
+    b.classList.toggle("on", notifyOn);
+  }
+  function fireAidNotify(aid, remain) {
+    var title = "まもなく" + aid.name;
+    var body = "あと約" + Math.round(remain) + "m（" + fmtKm(aid.dist) + "km地点）";
+    var sel = planFor(aid.name);
+    if (sel.length) body += "\n摂るもの：" + sel.join("、");
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body: body, tag: "gpx-aid-" + aid.name });
+      }
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
+    msg(title + "（あと約" + Math.round(remain) + "m）");
+  }
+  function checkAidNotify(curDist) {
+    if (!notifyOn) return;
+    for (var i = 0; i < aids.length; i++) {
+      var aid = aids[i];
+      var remain = aid.dist - curDist;
+      if (remain <= NOTIFY_DIST && remain >= -200 && !notifiedAids[aid.name]) {
+        notifiedAids[aid.name] = true;
+        fireAidNotify(aid, Math.max(remain, 0));
+      }
+    }
+  }
   function buildAids() {
     aids = [];
     var info = (courseKey && AID_INFO[courseKey]) || {};
@@ -435,6 +473,7 @@
     wpts.sort(function (a, b) { return a.dist - b.dist; });
 
     posIndex = -1;
+    notifiedAids = {};
     buildAids();
     drawCourse();
     renderAids();
@@ -625,6 +664,7 @@
       else $("stNext").textContent = "–";
       msg(off > 200 ? "コースから約" + Math.round(off) + "m離れています。最寄りのコース地点を表示しています。" : "");
       updateAidDistances();
+      checkAidNotify(p.dist);
       drawChart();
     }
   }
@@ -646,6 +686,21 @@
   });
   $("fitBtn").addEventListener("click", function () {
     if (courseLine) fitCourse();
+  });
+  $("notifyBtn").addEventListener("click", function () {
+    notifyOn = !notifyOn;
+    try { localStorage.setItem(NOTIFY_KEY, notifyOn ? "1" : "0"); } catch (e) {}
+    if (notifyOn && "Notification" in window) {
+      if (Notification.permission === "default") {
+        try {
+          var r = Notification.requestPermission();
+          if (r && r.catch) r.catch(function () {});
+        } catch (e) {}
+      } else if (Notification.permission === "denied") {
+        msg("通知がブロックされています。ブラウザの設定で通知を許可してください。");
+      }
+    }
+    updateNotifyBtn();
   });
 
   // ---------- タブ切り替え ----------
@@ -714,6 +769,7 @@
   window.addEventListener("resize", function () { drawChart(); });
   drawChart();
   renderAids();
+  updateNotifyBtn();
 })();
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBPKMQKp1tzAWU0b38IARg8KCUTgy4k_ZA&callback=__gpxMapReady&loading=async&language=ja&region=JP"></script>
