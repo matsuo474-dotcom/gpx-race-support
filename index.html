@@ -292,8 +292,11 @@
 
   // ---------- Googleマップ ----------
   // APIキーは末尾のAPI読込タグに記載（サイト制限済み：matsuo474-dotcom.github.io のみ）
-  var gmap = null;          // google.maps.Map（API読込後に生成）
-  var mapSizedOnce = false; // 地図タブが非表示の間はサイズ0のため、初回表示時に確定させる
+  var gmap = null;          // google.maps.Map（地図タブ表示時に生成）
+  var apiReady = false;     // Google Maps APIの読込完了フラグ
+  var userMoved = false;    // ユーザーが自分で地図を動かしたか（再フィットで邪魔しないため）
+  var fitGuard = false;     // fitCourse自身によるズーム変更を「ユーザーが動かした」と誤認しないため
+  var lastMapW = 0, lastMapH = 0; // 地図コンテナの前回サイズ（変化検知用）
   var courseLine = null, startMarker = null, goalMarker = null;
   var mapExtras = [];       // ラベル等の付属オーバーレイ（コース再描画時に消す）
   var posMarker = null, accCircle = null, peekMarker = null;
@@ -320,37 +323,58 @@
 
   function fitCourse() {
     if (!gmap || pts.length < 2) return;
+    fitGuard = true;
     var b = new google.maps.LatLngBounds();
     pts.forEach(function (p) { b.extend(ll(p)); });
     gmap.fitBounds(b, 20);
+    setTimeout(function () { fitGuard = false; }, 300);
   }
 
-  // 地図の内部サイズを表示領域に同期する。refit=trueならコース全体が収まるよう再フィットする。
+  // 地図の内部サイズを表示領域に同期する。コンテナのサイズが変わっていたら、
+  // ユーザーが自分で動かしていない場合に限りコース全体へ再フィットする。
   function syncMapSize(refit) {
     if (!gmap) return;
+    var el = document.getElementById("map");
+    var w = el.clientWidth, h = el.clientHeight;
+    var changed = (w !== lastMapW || h !== lastMapH);
+    lastMapW = w; lastMapH = h;
     var c = gmap.getCenter();
     google.maps.event.trigger(gmap, "resize");
-    if (refit && pts.length >= 2) fitCourse();
+    if ((refit || changed) && !userMoved && pts.length >= 2) fitCourse();
     else if (c) gmap.setCenter(c);
   }
 
-  window.__gpxMapReady = function () {
-    gmap = new google.maps.Map(document.getElementById("map"), {
+  // 地図は「地図タブが表示されてコンテナに実サイズが付いてから」生成する。
+  // 非表示（サイズ0）のまま生成すると、内部のビューポートが小さいまま固定されてしまうため。
+  function ensureMap() {
+    if (gmap || !apiReady) return;
+    var el = document.getElementById("map");
+    if (!el || el.clientWidth < 50 || el.clientHeight < 50) return;
+    gmap = new google.maps.Map(el, {
       center: { lat: 35.5, lng: 138.7 }, zoom: 11,
       mapTypeId: "roadmap", mapTypeControl: true,
       streetViewControl: false, fullscreenControl: true, zoomControl: true
     });
-    // 表示領域の大きさが変わったら（タブ表示・画面リサイズ等）地図の内部サイズを同期する。
-    // 同期しないと、地図が小さく描かれたまま周囲がグレーになったり、拡大縮小がずれたりする。
-    if (window.ResizeObserver) {
-      new ResizeObserver(function () { syncMapSize(false); }).observe(document.getElementById("map"));
-    }
+    lastMapW = el.clientWidth; lastMapH = el.clientHeight;
+    gmap.addListener("dragstart", function () { userMoved = true; });
+    gmap.addListener("zoom_changed", function () { if (!fitGuard) userMoved = true; });
     if (pts.length >= 2) drawMapCourse();
-    // 初期表示直後はレイアウトがまだ落ち着いていないことがあるため、時間差でも再同期する
+  }
+
+  window.__gpxMapReady = function () {
+    apiReady = true;
+    ensureMap();
+    // レイアウトが遅れて確定する場合に備え、時間差でも生成・再同期を試みる
     [400, 1200, 2500].forEach(function (ms) {
-      setTimeout(function () { syncMapSize(pts.length >= 2); }, ms);
+      setTimeout(function () { ensureMap(); syncMapSize(false); }, ms);
     });
   };
+
+  // コンテナのサイズ変化を監視し、地図の生成とサイズ同期を行う
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { ensureMap(); syncMapSize(false); })
+      .observe(document.getElementById("map"));
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var msg = function (t) { $("msg").textContent = t || ""; };
@@ -635,14 +659,12 @@
     });
     if (name === "map") {
       setTimeout(function () {
+        ensureMap();
         if (!gmap) return;
-        var first = !mapSizedOnce;
-        mapSizedOnce = true;
-        syncMapSize(first && !!courseLine);
-        if (first && !courseLine) gmap.setCenter({ lat: 35.5, lng: 138.7 });
+        syncMapSize(false);
         // レイアウトが遅れて確定する場合に備え、少し置いてもう一度同期する
-        setTimeout(function () { syncMapSize(false); }, 300);
-        setTimeout(function () { syncMapSize(false); }, 900);
+        setTimeout(function () { ensureMap(); syncMapSize(false); }, 300);
+        setTimeout(function () { ensureMap(); syncMapSize(false); }, 900);
       }, 30);
     }
     if (name === "chart") {
