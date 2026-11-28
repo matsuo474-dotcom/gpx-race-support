@@ -98,9 +98,12 @@
   <div class="stat"><div class="label">次の目印まで</div><div class="value" id="stNext">–</div></div>
   <div class="stat"><div class="label">GPS精度</div><div class="value" id="stAcc">–</div></div>
   <div class="stat"><div class="label">最終更新</div><div class="value" id="stUpdated">–</div></div>
+  <div class="stat"><div class="label">経過時間</div><div class="value" id="stElapsed">–</div></div>
+  <div class="stat"><div class="label">平均ペース</div><div class="value" id="stPace">–</div></div>
 </div>
 
 <div id="controls">
+  <button class="btn" id="startBtn" type="button">レーススタート</button>
   <button class="btn" id="locateBtn" type="button">現在地を表示</button>
   <button class="btn secondary" id="followBtn" type="button">追従：OFF</button>
   <button class="btn secondary" id="fitBtn" type="button">コース全体</button>
@@ -320,7 +323,10 @@
       if (cur === null) {
         rec.eta.textContent = "";
       } else if (rec.aid.dist > cur + 30) {
-        rec.eta.textContent = "あと " + fmtKm(rec.aid.dist - cur) + "km";
+        var etaTxt = "あと " + fmtKm(rec.aid.dist - cur) + "km";
+        var pc = avgPaceSecPerKm(cur);
+        if (pc) etaTxt += "（" + fmtClock(new Date(Date.now() + pc * ((rec.aid.dist - cur) / 1000) * 1000)) + "ごろ到着）";
+        rec.eta.textContent = etaTxt;
         if (!nextFound) { isNext = true; nextFound = true; }
       } else {
         rec.eta.textContent = "通過済み";
@@ -477,6 +483,7 @@
     posIndex = -1;
     notifiedAids = {};
     buildAids();
+    applyStartForCourse();
     drawCourse();
     renderAids();
     $("fileName").textContent = name;
@@ -628,6 +635,56 @@
   }
 
 
+
+  // ---------- レーススタート（経過時間・平均ペース・到着予想） ----------
+  var START_KEY = "gpxRaceSupport.startTime";   // {コースキー: スタート時刻epoch ms}
+  var startTimes = {};
+  try { startTimes = JSON.parse(localStorage.getItem(START_KEY) || "{}") || {}; } catch (e) { startTimes = {}; }
+  var startAt = null;
+  var elapsedTimer = null;
+
+  function pad2(x) { return (x < 10 ? "0" : "") + x; }
+  function fmtElapsed(ms) {
+    var s = Math.floor(ms / 1000);
+    return Math.floor(s / 3600) + ":" + pad2(Math.floor((s % 3600) / 60)) + ":" + pad2(s % 60);
+  }
+  function fmtClock(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function fmtPace(secPerKm) {
+    if (!isFinite(secPerKm) || secPerKm <= 0) return "–";
+    var m = Math.floor(secPerKm / 60), s = Math.round(secPerKm % 60);
+    if (s === 60) { m++; s = 0; }
+    return m + ":" + pad2(s) + " /km";
+  }
+  function avgPaceSecPerKm(curDist) {
+    if (!startAt || !curDist || curDist < 100) return null;
+    return ((Date.now() - startAt) / 1000) / (curDist / 1000);
+  }
+  function updateStartUI() {
+    var b = $("startBtn");
+    if (!b) return;
+    if (startAt) {
+      b.textContent = "スタート済み（タップでリセット）";
+      b.classList.add("on");
+      $("stElapsed").textContent = fmtElapsed(Date.now() - startAt);
+    } else {
+      b.textContent = "レーススタート";
+      b.classList.remove("on");
+      $("stElapsed").textContent = "–";
+      $("stPace").textContent = "–";
+    }
+  }
+  function startElapsedTimer() {
+    if (elapsedTimer) return;
+    elapsedTimer = setInterval(function () {
+      if (startAt) $("stElapsed").textContent = fmtElapsed(Date.now() - startAt);
+    }, 1000);
+  }
+  function applyStartForCourse() {
+    startAt = (courseKey && startTimes[courseKey]) ? startTimes[courseKey] : null;
+    updateStartUI();
+    if (startAt) startElapsedTimer();
+  }
+
   // ---------- 継続モード（画面オフでも追従を続ける） ----------
   var KA_KEY = "gpxRaceSupport.keepAlive";
   var keepAliveOn = false;
@@ -710,6 +767,8 @@
       else if (wpts.length) $("stNext").textContent = "ゴールまで " + fmtKm(totalDist - p.dist) + "km";
       else $("stNext").textContent = "–";
       msg(off > 200 ? "コースから約" + Math.round(off) + "m離れています。最寄りのコース地点を表示しています。" : "");
+      var paceNow = avgPaceSecPerKm(p.dist);
+      $("stPace").textContent = paceNow ? fmtPace(paceNow) : "–";
       updateAidDistances();
       checkAidNotify(p.dist);
       drawChart();
@@ -760,6 +819,22 @@
       stopKeepAlive();
     }
     updateKaBtn();
+  });
+  $("startBtn").addEventListener("click", function () {
+    if (!courseKey) { msg("まずコース（GPX）を読み込んでください。"); return; }
+    if (startAt) {
+      if (!window.confirm("スタート記録をリセットしますか？")) return;
+      delete startTimes[courseKey];
+      startAt = null;
+    } else {
+      startAt = Date.now();
+      startTimes[courseKey] = startAt;
+      startElapsedTimer();
+      msg("レーススタート！経過時間の計測を開始しました。");
+    }
+    try { localStorage.setItem(START_KEY, JSON.stringify(startTimes)); } catch (e) {}
+    updateStartUI();
+    updateAidDistances();
   });
 
   // ---------- タブ切り替え ----------
@@ -830,6 +905,7 @@
   renderAids();
   updateNotifyBtn();
   updateKaBtn();
+  updateStartUI();
 })();
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBPKMQKp1tzAWU0b38IARg8KCUTgy4k_ZA&callback=__gpxMapReady&loading=async&language=ja&region=JP"></script>
