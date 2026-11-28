@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>GPXレースサポート</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -41,15 +40,11 @@
   #controls { display: flex; gap: 8px; padding: 8px; background: #0f1f1a; flex-wrap: wrap; }
   #msg { padding: 0 12px 8px; font-size: 12px; color: #ffd23f; min-height: 16px; }
   footer { padding: 6px 12px 12px; font-size: 11px; color: #7fa893; line-height: 1.6; }
-  .pos-dot {
-    width: 18px; height: 18px; border-radius: 50%; background: #1e90ff;
-    border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(30,144,255,.5);
-  }
   .wpt-label {
     background: rgba(20,49,41,.92); color: #fff; border: none; border-radius: 6px;
-    font-size: 11px; padding: 2px 6px; box-shadow: none;
+    font-size: 11px; padding: 2px 6px; box-shadow: none; white-space: nowrap;
   }
-  .wpt-label::before { display: none; }
+  .g-label { position: absolute; transform: translate(-50%, -160%); pointer-events: none; }
   #tabBar { display: flex; gap: 6px; padding: 8px; background: #0f1f1a; }
   .tab-btn {
     flex: 1; background: #24503f; color: #d9efe3; border: none; padding: 9px 4px;
@@ -137,7 +132,6 @@
   使い方：レース前にGPXを読み込んでおき、走りながら「現在地を表示」を押すと、コース上の現在地点・残り距離・高低図上の位置が分かります。画面を閉じると位置の追跡は止まります。長時間の使用は電池を消費します。
 </footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
   "use strict";
@@ -296,14 +290,49 @@
     });
   }
 
-  var map = L.map("map", { zoomControl: true }).setView([35.5, 138.7], 11);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-    maxZoom: 18, attribution: "Tiles © Esri — Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012"
-  }).addTo(map);
-
+  // ---------- Googleマップ ----------
+  // APIキーは末尾のAPI読込タグに記載（サイト制限済み：matsuo474-dotcom.github.io のみ）
+  var gmap = null;          // google.maps.Map（API読込後に生成）
+  var mapSizedOnce = false; // 地図タブが非表示の間はサイズ0のため、初回表示時に確定させる
   var courseLine = null, startMarker = null, goalMarker = null;
-  var wptLayer = L.layerGroup().addTo(map);
+  var mapExtras = [];       // ラベル等の付属オーバーレイ（コース再描画時に消す）
   var posMarker = null, accCircle = null, peekMarker = null;
+
+  function ll(p) { return { lat: p.lat, lng: p.lon }; }
+  function clearFromMap(obj) { if (obj) obj.setMap(null); }
+
+  function makeLabel(pos, text) {
+    var div = document.createElement("div");
+    div.className = "wpt-label g-label";
+    div.textContent = text;
+    var ov = new google.maps.OverlayView();
+    ov.onAdd = function () { this.getPanes().floatPane.appendChild(div); };
+    ov.draw = function () {
+      var pr = this.getProjection();
+      if (!pr) return;
+      var px = pr.fromLatLngToDivPixel(pos);
+      if (px) { div.style.left = px.x + "px"; div.style.top = px.y + "px"; }
+    };
+    ov.onRemove = function () { if (div.parentNode) div.parentNode.removeChild(div); };
+    ov.setMap(gmap);
+    return ov;
+  }
+
+  function fitCourse() {
+    if (!gmap || pts.length < 2) return;
+    var b = new google.maps.LatLngBounds();
+    pts.forEach(function (p) { b.extend(ll(p)); });
+    gmap.fitBounds(b, 20);
+  }
+
+  window.__gpxMapReady = function () {
+    gmap = new google.maps.Map(document.getElementById("map"), {
+      center: { lat: 35.5, lng: 138.7 }, zoom: 11,
+      mapTypeId: "roadmap", mapTypeControl: true,
+      streetViewControl: false, fullscreenControl: true, zoomControl: true
+    });
+    if (pts.length >= 2) drawMapCourse();
+  };
 
   var $ = function (id) { return document.getElementById(id); };
   var msg = function (t) { $("msg").textContent = t || ""; };
@@ -388,20 +417,30 @@
     return i >= 0 ? pts[i].dist : 0;
   }
 
-  function drawCourse() {
-    if (courseLine) { map.removeLayer(courseLine); }
-    if (startMarker) { map.removeLayer(startMarker); }
-    if (goalMarker) { map.removeLayer(goalMarker); }
-    wptLayer.clearLayers();
-    var latlngs = pts.map(function (p) { return [p.lat, p.lon]; });
-    courseLine = L.polyline(latlngs, { color: "#ff5722", weight: 4, opacity: 0.9 }).addTo(map);
-    startMarker = L.marker(latlngs[0]).addTo(map).bindTooltip("スタート", { permanent: true, className: "wpt-label" });
-    goalMarker = L.marker(latlngs[latlngs.length - 1]).addTo(map).bindTooltip("ゴール", { permanent: true, className: "wpt-label" });
-    wpts.forEach(function (w) {
-      L.marker([w.lat, w.lon]).addTo(wptLayer)
-        .bindTooltip((w.name || "目印") + "（" + fmtKm(w.dist) + "km）", { permanent: true, className: "wpt-label" });
+  function drawMapCourse() {
+    if (!gmap) return; // API読込前なら、読込完了時（__gpxMapReady）に描く
+    clearFromMap(courseLine); courseLine = null;
+    clearFromMap(startMarker); startMarker = null;
+    clearFromMap(goalMarker); goalMarker = null;
+    mapExtras.forEach(clearFromMap); mapExtras = [];
+    var path = pts.map(ll);
+    courseLine = new google.maps.Polyline({
+      path: path, strokeColor: "#ff5722", strokeWeight: 4, strokeOpacity: 0.9, map: gmap
     });
-    map.fitBounds(courseLine.getBounds(), { padding: [20, 20] });
+    startMarker = new google.maps.Marker({ position: path[0], map: gmap });
+    mapExtras.push(makeLabel(path[0], "スタート"));
+    goalMarker = new google.maps.Marker({ position: path[path.length - 1], map: gmap });
+    mapExtras.push(makeLabel(path[path.length - 1], "ゴール"));
+    wpts.forEach(function (w) {
+      var pos = { lat: w.lat, lng: w.lon };
+      mapExtras.push(new google.maps.Marker({ position: pos, map: gmap }));
+      mapExtras.push(makeLabel(pos, (w.name || "目印") + "（" + fmtKm(w.dist) + "km）"));
+    });
+    fitCourse();
+  }
+
+  function drawCourse() {
+    drawMapCourse();
     drawChart();
   }
 
@@ -487,9 +526,14 @@
     var d = ratio * totalDist;
     var i = nearestIndexByDist(d);
     var p = pts[i];
-    if (peekMarker) map.removeLayer(peekMarker);
-    peekMarker = L.circleMarker([p.lat, p.lon], { radius: 7, color: "#ffd23f", weight: 3, fillColor: "#ffd23f", fillOpacity: 0.5 }).addTo(map);
-    map.panTo([p.lat, p.lon]);
+    if (gmap) {
+      clearFromMap(peekMarker);
+      peekMarker = new google.maps.Marker({
+        position: ll(p), map: gmap,
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: "#ffd23f", fillOpacity: 0.55, strokeColor: "#ffd23f", strokeWeight: 3 }
+      });
+      gmap.panTo(ll(p));
+    }
     $("chartInfo").textContent = fmtKm(p.dist) + "km地点・標高" + (p.ele !== null ? Math.round(p.ele) + "m" : "–");
     drawChart(d);
   });
@@ -503,17 +547,25 @@
   // ---------- GPS ----------
   function onPos(pos) {
     var loc = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-    var ll = [loc.lat, loc.lon];
-    if (!posMarker) {
-      posMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="pos-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
-      accCircle = L.circle(ll, { radius: pos.coords.accuracy || 0, color: "#1e90ff", weight: 1, fillOpacity: 0.12 }).addTo(map);
-    } else {
-      posMarker.setLatLng(ll);
-      accCircle.setLatLng(ll);
-      accCircle.setRadius(pos.coords.accuracy || 0);
+    var gl = ll(loc);
+    if (gmap) {
+      if (!posMarker) {
+        posMarker = new google.maps.Marker({
+          position: gl, map: gmap, zIndex: 999,
+          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#1e90ff", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 3 }
+        });
+        accCircle = new google.maps.Circle({
+          center: gl, radius: pos.coords.accuracy || 0, map: gmap, clickable: false,
+          strokeColor: "#1e90ff", strokeWeight: 1, fillColor: "#1e90ff", fillOpacity: 0.12
+        });
+      } else {
+        posMarker.setPosition(gl);
+        accCircle.setCenter(gl);
+        accCircle.setRadius(pos.coords.accuracy || 0);
+      }
+      if (follow) gmap.panTo(gl);
     }
     $("stAcc").innerHTML = "±" + Math.round(pos.coords.accuracy || 0) + " <small>m</small>";
-    if (follow) map.panTo(ll);
 
     if (pts.length >= 2) {
       posIndex = nearestIndex(loc);
@@ -548,10 +600,10 @@
     follow = !follow;
     this.textContent = "追従：" + (follow ? "ON" : "OFF");
     this.classList.toggle("on", follow);
-    if (follow && posMarker) map.panTo(posMarker.getLatLng());
+    if (follow && posMarker && gmap) gmap.panTo(posMarker.getPosition());
   });
   $("fitBtn").addEventListener("click", function () {
-    if (courseLine) map.fitBounds(courseLine.getBounds(), { padding: [20, 20] });
+    if (courseLine) fitCourse();
   });
 
   // ---------- タブ切り替え ----------
@@ -565,10 +617,13 @@
     });
     if (name === "map") {
       setTimeout(function () {
-        var wasZero = false;
-        try { wasZero = map.getSize().x === 0; } catch (e) {}
-        map.invalidateSize();
-        if (wasZero && courseLine) map.fitBounds(courseLine.getBounds(), { padding: [20, 20] });
+        if (!gmap) return;
+        google.maps.event.trigger(gmap, "resize");
+        if (!mapSizedOnce) {
+          mapSizedOnce = true;
+          if (courseLine) fitCourse();
+          else gmap.setCenter({ lat: 35.5, lng: 138.7 });
+        }
       }, 30);
     }
     if (name === "chart") {
@@ -620,5 +675,6 @@
   renderAids();
 })();
 </script>
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBPKMQKp1tzAWU0b38IARg8KCUTgy4k_ZA&callback=__gpxMapReady&loading=async&language=ja&region=JP"></script>
 </body>
 </html>
