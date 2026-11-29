@@ -58,6 +58,19 @@
   #aidHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   #aidTitle { font-size: 14px; font-weight: 700; }
   #aidFilterBtn { font-size: 12px; padding: 6px 10px; }
+  #aidEditBtn { font-size: 12px; padding: 6px 10px; margin-top: 2px; }
+  #aidEditor { margin-top: 8px; }
+  .aid-edit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1a352a; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; }
+  .aid-edit-row button { font-size: 12px; padding: 5px 12px; }
+  .aid-form { background: #1a352a; border-radius: 10px; padding: 10px; margin-top: 8px; }
+  .aid-form-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .aid-form label { display: block; font-size: 12px; color: #9fc4b2; margin-bottom: 8px; }
+  .aid-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; background: #0f1f1a; color: #d9efe3; border: 1px solid #3a7a5f; border-radius: 8px; padding: 8px; font-size: 14px; }
+  .aid-form input:disabled { opacity: 0.55; }
+  .aid-form-btns { display: flex; gap: 8px; margin-top: 4px; }
+  .aid-form-btns .btn { flex: 1; }
+  #aidDeleteBtn.armed { background: #b03a2e; color: #fff; }
+  #aidFormMsg { font-size: 12px; color: #ffd23f; margin-top: 6px; min-height: 14px; }
   #aidNote { font-size: 11px; color: #ffd23f; margin-bottom: 6px; }
   #aidHint { font-size: 11px; color: #7fa893; margin-top: 6px; line-height: 1.5; }
   .aid-card { background: #1a352a; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; border: 2px solid transparent; }
@@ -132,6 +145,23 @@
   <div id="aidNote"></div>
   <div id="aidList"><div class="aid-none">コースを読み込むと、エイドの一覧がここに表示されます。</div></div>
   <div id="aidHint">各エイドで「自分が摂るもの」をタップして選んでください。選択はこの端末に保存されるので、使う人ごとに自分の計画を持てます。</div>
+  <button class="btn secondary" id="aidEditBtn" type="button">エイドを編集</button>
+  <div id="aidEditor" style="display:none">
+    <div id="aidEditList"></div>
+    <div class="aid-form">
+      <div class="aid-form-title" id="aidFormTitle">エイドを追加</div>
+      <label>名前<input id="aidNameInput" type="text" placeholder="例：エイド3"></label>
+      <label>距離（km）<input id="aidDistInput" type="number" step="0.1" min="0" inputmode="decimal" placeholder="例：42.5"></label>
+      <label>飲み物（「、」区切り）<input id="aidDrinksInput" type="text" placeholder="水、スポーツドリンク、コーラ"></label>
+      <label>給食（「、」区切り）<input id="aidFoodsInput" type="text" placeholder="バナナ、おにぎり"></label>
+      <div class="aid-form-btns">
+        <button class="btn" id="aidSaveBtn" type="button">保存</button>
+        <button class="btn secondary" id="aidCancelBtn" type="button">やめる</button>
+        <button class="btn secondary" id="aidDeleteBtn" type="button" style="display:none">削除</button>
+      </div>
+      <div id="aidFormMsg"></div>
+    </div>
+  </div>
 </div>
 
 <footer>
@@ -171,6 +201,24 @@
   try { plan = JSON.parse(localStorage.getItem(PLAN_KEY) || "{}") || {}; } catch (e) { plan = {}; }
   var filterOnly = false;
   try { filterOnly = localStorage.getItem(FILTER_KEY) === "1"; } catch (e) { filterOnly = false; }
+
+  // エイドの手入力・編集（端末ごと・コースごと）：
+  // {コースキー: {added:[{name,dist,drinks,foods}], overrides:{名前:{dist,drinks,foods}}, removed:[名前]}}
+  var EDITS_KEY = "gpxRaceSupport.aidEdits.v1";
+  var aidEdits = {};
+  try { aidEdits = JSON.parse(localStorage.getItem(EDITS_KEY) || "{}") || {}; } catch (e) { aidEdits = {}; }
+  function editsFor(key) {
+    if (!key) return { added: [], overrides: {}, removed: [] };
+    var ed = aidEdits[key];
+    if (!ed) { ed = { added: [], overrides: {}, removed: [] }; aidEdits[key] = ed; }
+    if (!ed.added) ed.added = [];
+    if (!ed.overrides) ed.overrides = {};
+    if (!ed.removed) ed.removed = [];
+    return ed;
+  }
+  function saveAidEdits() {
+    try { localStorage.setItem(EDITS_KEY, JSON.stringify(aidEdits)); } catch (e) {}
+  }
 
   function planFor(aidName) {
     var c = plan[courseKey] || {};
@@ -236,6 +284,17 @@
         });
       }
     });
+    // 手入力・編集（端末保存）を反映：削除→上書き→追加の順
+    var ed = editsFor(courseKey);
+    aids = aids.filter(function (a) { return ed.removed.indexOf(a.name) < 0; });
+    aids.forEach(function (a) {
+      var ov = ed.overrides[a.name];
+      if (ov) { a.dist = ov.dist; a.drinks = ov.drinks; a.foods = ov.foods; }
+    });
+    ed.added.forEach(function (a) {
+      aids.push({ name: a.name, dist: a.dist, drinks: a.drinks, foods: a.foods, added: true });
+    });
+    aids.sort(function (x, y) { return x.dist - y.dist; });
   }
 
   function renderAids() {
@@ -284,6 +343,7 @@
       aidEls.push({ aid: aid, card: card, eta: eta, badge: badge });
     });
     updateAidDistances();
+    if ($("aidEditor").style.display !== "none") renderAidEditor();
   }
 
   function appendAidGroup(card, aid, label, items) {
@@ -923,6 +983,124 @@
       req.onerror = function () {};
     });
   }
+
+  // ---------- エイド編集 ----------
+  var editingName = null;    // 編集中のエイド名（新規追加なら null）
+  var editingAdded = false;  // 編集中が手入力エイドかどうか
+
+  function splitItems(s) {
+    return String(s || "").split(/[、,，]/).map(function (x) { return x.trim(); }).filter(function (x) { return x; });
+  }
+  function renderAidEditor() {
+    var box = $("aidEditList");
+    box.innerHTML = "";
+    if (!courseKey) {
+      box.innerHTML = '<div class="aid-none">コースを読み込むと、エイドを追加・編集できます。</div>';
+      return;
+    }
+    if (!aids.length) {
+      box.innerHTML = '<div class="aid-none">エイドはまだありません。下のフォームから追加できます。</div>';
+    }
+    aids.forEach(function (aid) {
+      var row = document.createElement("div");
+      row.className = "aid-edit-row";
+      var label = document.createElement("span");
+      label.textContent = aid.name + "（" + fmtKm(aid.dist) + "km）" + (aid.added ? "・手入力" : "");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn secondary";
+      btn.textContent = "編集";
+      btn.addEventListener("click", function () { openAidForm(aid); });
+      row.appendChild(label);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+  function openAidForm(aid) {
+    editingName = aid ? aid.name : null;
+    editingAdded = !!(aid && aid.added);
+    $("aidFormTitle").textContent = aid ? ("エイドを編集：" + aid.name) : "エイドを追加";
+    var nameIn = $("aidNameInput");
+    nameIn.value = aid ? aid.name : "";
+    nameIn.disabled = !!(aid && !aid.added);  // GPX由来のエイドは名前がキーのため固定
+    $("aidDistInput").value = aid ? (Math.round(aid.dist / 100) / 10) : "";
+    $("aidDrinksInput").value = aid && aid.drinks ? aid.drinks.join("、") : "";
+    $("aidFoodsInput").value = aid && aid.foods ? aid.foods.join("、") : "";
+    var del = $("aidDeleteBtn");
+    del.style.display = aid ? "" : "none";
+    del.classList.remove("armed");
+    del.textContent = "削除";
+    $("aidFormMsg").textContent = "";
+  }
+  function closeAidForm() { openAidForm(null); }
+
+  $("aidEditBtn").addEventListener("click", function () {
+    var ed = $("aidEditor");
+    var open = ed.style.display === "none";
+    ed.style.display = open ? "" : "none";
+    $("aidEditBtn").textContent = open ? "編集を閉じる" : "エイドを編集";
+    if (open) { renderAidEditor(); closeAidForm(); }
+  });
+  $("aidCancelBtn").addEventListener("click", function () { closeAidForm(); });
+  $("aidSaveBtn").addEventListener("click", function () {
+    if (!courseKey) { $("aidFormMsg").textContent = "先にコースを読み込んでください。"; return; }
+    var name = $("aidNameInput").value.trim();
+    var km = parseFloat($("aidDistInput").value);
+    if (!editingName && !name) { $("aidFormMsg").textContent = "名前を入力してください。"; return; }
+    if (editingName && !editingAdded) name = editingName;
+    if (!(km >= 0)) { $("aidFormMsg").textContent = "距離（km）を入力してください。"; return; }
+    var data = {
+      dist: Math.round(km * 1000),
+      drinks: splitItems($("aidDrinksInput").value),
+      foods: splitItems($("aidFoodsInput").value)
+    };
+    var ed = editsFor(courseKey);
+    if (editingName && editingAdded) {
+      for (var i = 0; i < ed.added.length; i++) {
+        if (ed.added[i].name === editingName) {
+          ed.added[i] = { name: name, dist: data.dist, drinks: data.drinks, foods: data.foods };
+          break;
+        }
+      }
+    } else if (editingName) {
+      ed.overrides[editingName] = data;
+    } else {
+      if (aids.some(function (a) { return a.name === name; })) {
+        $("aidFormMsg").textContent = "同じ名前のエイドがあります。名前を変えてください。";
+        return;
+      }
+      ed.added.push({ name: name, dist: data.dist, drinks: data.drinks, foods: data.foods });
+    }
+    saveAidEdits();
+    buildAids();
+    renderAids();
+    renderAidEditor();
+    closeAidForm();
+    $("aidFormMsg").textContent = "保存しました。";
+    msg("エイドを保存しました。");
+  });
+  $("aidDeleteBtn").addEventListener("click", function () {
+    if (!editingName) return;
+    var del = $("aidDeleteBtn");
+    if (!del.classList.contains("armed")) {
+      del.classList.add("armed");
+      del.textContent = "本当に削除する";
+      return;
+    }
+    var ed = editsFor(courseKey);
+    if (editingAdded) {
+      ed.added = ed.added.filter(function (a) { return a.name !== editingName; });
+    } else {
+      if (ed.removed.indexOf(editingName) < 0) ed.removed.push(editingName);
+      delete ed.overrides[editingName];
+    }
+    saveAidEdits();
+    buildAids();
+    renderAids();
+    renderAidEditor();
+    closeAidForm();
+    $("aidFormMsg").textContent = "削除しました。";
+  });
 
   // ---------- 入力 ----------
   $("aidFilterBtn").addEventListener("click", function () {
