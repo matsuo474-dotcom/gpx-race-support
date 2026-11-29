@@ -797,6 +797,11 @@
     $("locateBtn").textContent = "現在地を表示中…";
     navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     startKeepAlive();
+    if (!follow) {
+      follow = true;
+      try { localStorage.setItem("gpxRaceSupport.follow", "1"); } catch (e) {}
+      updateFollowBtn();
+    }
   });
   function updateFollowBtn() {
     var b = $("followBtn");
