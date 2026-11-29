@@ -147,6 +147,7 @@
   var totalDist = 0;
   var posIndex = -1;   // 現在地に最も近いコース点のindex
   var follow = false;
+  try { follow = localStorage.getItem("gpxRaceSupport.follow") === "1"; } catch (e) { follow = false; }
   var watching = false;
 
   // ---------- エイド ----------
@@ -386,7 +387,10 @@
     lastMapW = w; lastMapH = h;
     var c = gmap.getCenter();
     google.maps.event.trigger(gmap, "resize");
-    if ((refit || changed) && !userMoved && pts.length >= 2) fitCourse();
+    if (follow && posMarker) {
+      var pp = posMarker.getPosition();
+      if (pp) gmap.setCenter(pp);
+    } else if ((refit || changed) && !userMoved && pts.length >= 2) fitCourse();
     else if (c) gmap.setCenter(c);
   }
 
@@ -405,6 +409,14 @@
     gmap.addListener("dragstart", function () { userMoved = true; });
     gmap.addListener("zoom_changed", function () { if (!fitGuard) userMoved = true; });
     if (pts.length >= 2) drawMapCourse();
+  }
+
+  function centerOnPos(zoomIfWide) {
+    if (!gmap || !posMarker) return;
+    var pp = posMarker.getPosition();
+    if (!pp) return;
+    gmap.panTo(pp);
+    if (zoomIfWide && gmap.getZoom && gmap.getZoom() < 14) gmap.setZoom(15);
   }
 
   window.__gpxMapReady = function () {
@@ -484,6 +496,7 @@
     notifiedAids = {};
     buildAids();
     applyStartForCourse();
+    saveCourse(text, name, key);
     drawCourse();
     renderAids();
     $("fileName").textContent = name;
@@ -785,11 +798,17 @@
     navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     startKeepAlive();
   });
+  function updateFollowBtn() {
+    var b = $("followBtn");
+    if (!b) return;
+    b.textContent = "追従：" + (follow ? "ON" : "OFF");
+    b.classList.toggle("on", follow);
+  }
   $("followBtn").addEventListener("click", function () {
     follow = !follow;
-    this.textContent = "追従：" + (follow ? "ON" : "OFF");
-    this.classList.toggle("on", follow);
-    if (follow && posMarker && gmap) gmap.panTo(posMarker.getPosition());
+    try { localStorage.setItem("gpxRaceSupport.follow", follow ? "1" : "0"); } catch (e) {}
+    updateFollowBtn();
+    if (follow) centerOnPos(true);
   });
   $("fitBtn").addEventListener("click", function () {
     if (courseLine) fitCourse();
@@ -853,7 +872,7 @@
         syncMapSize(false);
         // レイアウトが遅れて確定する場合に備え、少し置いてもう一度同期する
         setTimeout(function () { ensureMap(); syncMapSize(false); }, 300);
-        setTimeout(function () { ensureMap(); syncMapSize(false); }, 900);
+        setTimeout(function () { ensureMap(); syncMapSize(false); if (follow) centerOnPos(true); }, 900);
       }, 30);
     }
     if (name === "chart") {
@@ -863,6 +882,42 @@
   TAB_NAMES.forEach(function (t) {
     $("tab" + tabCap(t)).addEventListener("click", function () { showTab(t); });
   });
+
+
+  // ---------- コースの自動保存・復元（再読み込み対策） ----------
+  function idbOpen(cb) {
+    if (!("indexedDB" in window)) { cb(null); return; }
+    var req;
+    try { req = indexedDB.open("gpxRaceSupport", 1); } catch (e) { cb(null); return; }
+    req.onupgradeneeded = function () { try { req.result.createObjectStore("kv"); } catch (e) {} };
+    req.onsuccess = function () { cb(req.result); };
+    req.onerror = function () { cb(null); };
+  }
+  function saveCourse(text, name, key) {
+    idbOpen(function (db) {
+      if (!db) return;
+      try {
+        db.transaction("kv", "readwrite").objectStore("kv")
+          .put({ text: text, name: name, key: key, savedAt: Date.now() }, "course");
+      } catch (e) {}
+    });
+  }
+  function restoreCourse() {
+    idbOpen(function (db) {
+      if (!db) return;
+      var req;
+      try { req = db.transaction("kv", "readonly").objectStore("kv").get("course"); }
+      catch (e) { return; }
+      req.onsuccess = function () {
+        var rec = req.result;
+        if (rec && rec.text && !pts.length) {
+          loadGpxText(rec.text, rec.name, rec.key);
+          msg("前回のコースを復元しました（" + rec.name + "）");
+        }
+      };
+      req.onerror = function () {};
+    });
+  }
 
   // ---------- 入力 ----------
   $("aidFilterBtn").addEventListener("click", function () {
@@ -906,6 +961,8 @@
   updateNotifyBtn();
   updateKaBtn();
   updateStartUI();
+  updateFollowBtn();
+  restoreCourse();
 })();
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBPKMQKp1tzAWU0b38IARg8KCUTgy4k_ZA&callback=__gpxMapReady&loading=async&language=ja&region=JP"></script>
