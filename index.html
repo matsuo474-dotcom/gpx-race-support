@@ -3,138 +3,237 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <title>GPXレースサポート</title>
 <style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f5f3;
+    --surface: #ffffff;
+    --surface2: #eceee9;
+    --text: #171a17;
+    --sub: #5f6a5f;
+    --border: #dde1da;
+    --accent: #e8490f;
+    --accent-soft: #fdeee7;
+    --teal: #0e7c6b;
+    --teal-soft: #e0f2ee;
+    --blue: #2456a6;
+    --blue-soft: #e3ebf8;
+    --amber: #b7790a;
+    --amber-soft: #fdf0d3;
+    --ink: #171a17;
+    --on-ink: #f4f5f3;
+    --shadow: 0 1px 3px rgba(20,25,20,0.07), 0 8px 24px rgba(20,25,20,0.05);
+    --danger: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101312;
+      --surface: #1a1e1b;
+      --surface2: #242926;
+      --text: #eef1ed;
+      --sub: #9aa79c;
+      --border: #2e3530;
+      --accent: #ff6b35;
+      --accent-soft: #3a2118;
+      --teal: #2ec4a6;
+      --teal-soft: #16332c;
+      --blue: #7aa7e8;
+      --blue-soft: #1d2c47;
+      --amber: #e8b44a;
+      --amber-soft: #3a2f14;
+      --ink: #eef1ed;
+      --on-ink: #101312;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.25);
+      --danger: #c0453a;
+    }
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
-    background: #0f1f1a; color: #eef5f1; display: flex; flex-direction: column;
+    font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: var(--bg); color: var(--text); display: flex; flex-direction: column;
   }
+  button { font-family: inherit; }
+  button:focus-visible, .menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   header {
-    padding: 10px 12px; background: #143129; display: flex; align-items: center;
-    gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
   header h1 { font-size: 17px; font-weight: 700; letter-spacing: .02em; }
-  header .sub { font-size: 11px; color: #9fc4b2; width: 100%; }
+  #fileName { flex: 1 1 auto; font-size: 12px; color: var(--sub); word-break: break-all; }
+  .menu-wrap { position: relative; margin-left: auto; }
+  #menuBtn { font-size: 20px; line-height: 1; padding: 7px 13px; }
+  #menuDrop {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 1000;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 6px;
+    min-width: 230px; box-shadow: var(--shadow);
+  }
+  #menuDrop.open { display: block; }
+  .menu-item {
+    display: block; width: 100%; box-sizing: border-box; text-align: left;
+    background: transparent; color: var(--text); border: none; border-radius: 999px;
+    padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+  .menu-item:hover, .menu-item:active { background: var(--surface2); }
   .btn {
-    display: inline-block; background: #ff8c42; color: #1a1208; border: none;
+    display: inline-block; background: var(--accent); color: #ffffff; border: 1px solid transparent;
     padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
     cursor: pointer; text-decoration: none;
   }
-  .btn.secondary { background: #24503f; color: #d9efe3; }
-  .btn.on { background: #ffd23f; color: #1a1208; }
-  #fileName { font-size: 12px; color: #cfe6da; word-break: break-all; }
+  .btn.secondary { background: var(--surface2); color: var(--sub); border-color: var(--border); }
+  /* トグル類（GPS／追従／エイド通知／フィルター）: ON=黄色＋濃色文字、OFF=第2面＋副テキスト */
+  .btn.secondary.on { background: #ffd23f; color: #171a17; border-color: #ffd23f; }
   #stats {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    padding: 8px; background: #0f1f1a;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    padding: 6px 8px 8px; background: var(--bg);
   }
-  .stat { background: #1a352a; border-radius: 10px; padding: 7px 9px; }
-  .stat .label { font-size: 10px; color: #9fc4b2; }
-  .stat .value { font-size: 17px; font-weight: 700; margin-top: 1px; }
-  .stat .value small { font-size: 11px; font-weight: 400; color: #9fc4b2; }
-  #map { flex: 1 1 auto; min-height: 240px; background: #dfe8e2; }
-  #chartWrap { background: #12291f; padding: 8px 8px 4px; }
-  #chartTitle { font-size: 11px; color: #9fc4b2; margin-bottom: 4px; display: flex; justify-content: space-between; }
-  #chart { width: 100%; height: 300px; display: block; touch-action: manipulation; }
-  #controls { display: flex; gap: 8px; padding: 8px; background: #0f1f1a; flex-wrap: wrap; }
-  #msg { padding: 0 12px 8px; font-size: 12px; color: #ffd23f; min-height: 16px; }
-  footer { padding: 6px 12px 12px; font-size: 11px; color: #7fa893; line-height: 1.6; }
-  .wpt-label {
-    background: rgba(20,49,41,.92); color: #fff; border: none; border-radius: 6px;
-    font-size: 11px; padding: 2px 6px; box-shadow: none; white-space: nowrap;
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 5px 5px; min-width: 0; overflow: hidden;
   }
-  .g-label { position: absolute; transform: translate(-50%, -160%); pointer-events: none; }
-  #tabBar { display: flex; gap: 6px; padding: 8px; background: #0f1f1a; }
+  .stat .label { font-size: 9px; color: var(--sub); white-space: nowrap; }
+  .stat .value {
+    font-family: "Barlow Condensed", "Noto Sans JP", sans-serif;
+    font-size: 20px; font-weight: 600; letter-spacing: .02em;
+    margin-top: 1px; line-height: 1.15; color: var(--text);
+  }
+  .stat .value small { font-family: "Noto Sans JP", sans-serif; font-size: 9px; font-weight: 400; color: var(--sub); }
+  #map { flex: 1 1 auto; min-height: 200px; background: var(--surface2); }
+  #panelMap { position: relative; }
+  /* 情報カードの帯（地図タブ内・地図の下／高低図の上） */
+  #panelMap #stats { flex: 0 0 auto; background: var(--bg); padding: 8px 8px 9px; }
+  /* 高低図（地図タブ内・通常レイアウトで情報カードの下に配置） */
+  #chartWrap {
+    flex: 0 0 auto; height: 178px;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 6px 8px 4px;
+  }
+  #chartTitle { display: none; }
+  #chart { width: 100%; height: 100%; display: block; }
+  #controls { display: flex; gap: 6px; padding: 8px 8px 0; background: var(--bg); flex-wrap: wrap; justify-content: flex-end; }
+  #controls .btn { flex: 0 0 auto; padding: 5px 12px; font-size: 12px; }
+  #msg { padding: 2px 12px 8px; font-size: 12px; color: var(--sub); min-height: 16px; background: var(--bg); }
+  header, #topArea, #tabBar, #bottomBar { flex: 0 0 auto; }
+  #bottomBar { padding: 8px; background: var(--surface); border-top: 1px solid var(--border); }
+  #bottomBar #startBtn {
+    display: block; width: 100%; padding: 13px 14px; font-size: 15px;
+    background: var(--accent); color: #ffffff; font-weight: 900; letter-spacing: .04em;
+  }
+  #panelAid.active { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  #tabBar { display: flex; gap: 4px; padding: 8px 8px 0; background: var(--bg); border-bottom: 1px solid var(--border); }
   .tab-btn {
-    flex: 1; background: #24503f; color: #d9efe3; border: none; padding: 9px 4px;
-    border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+    flex: 1; background: var(--surface2); color: var(--sub);
+    border: 1px solid var(--border); border-bottom: none;
+    padding: 8px 4px; border-radius: 10px 10px 0 0; font-size: 14px; font-weight: 700; cursor: pointer;
+    min-height: 40px;
   }
-  .tab-btn.on { background: #ffd23f; color: #1a1208; }
+  .tab-btn.on {
+    background: #eef1ed; color: #171a17; border-color: var(--border);
+    margin-bottom: -1px; border-bottom: 1px solid #eef1ed;
+    position: relative; z-index: 1;
+    font-weight: 900;
+  }
   .tabpanel { display: none; }
   .tabpanel.active { display: block; }
   #panelMap.active { display: flex; flex-direction: column; flex: 1 1 auto; }
-  #panelAid { padding: 8px; background: #0f1f1a; }
+  #panelAid { padding: 8px; background: var(--bg); }
   #aidHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   #aidTitle { font-size: 14px; font-weight: 700; }
-  #aidFilterBtn { font-size: 12px; padding: 6px 10px; }
-  #aidEditBtn { font-size: 12px; padding: 6px 10px; margin-top: 2px; }
+  #aidFilterBtn { font-size: 12px; padding: 6px 12px; }
+  #aidEditBtn { font-size: 12px; padding: 6px 12px; margin-top: 2px; }
   #aidEditor { margin-top: 8px; }
-  .aid-edit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1a352a; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; }
+  .aid-edit-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 8px 12px; margin-bottom: 6px; font-size: 13px;
+  }
   .aid-edit-row button { font-size: 12px; padding: 5px 12px; }
-  .aid-form { background: #1a352a; border-radius: 10px; padding: 10px; margin-top: 8px; }
+  .aid-form {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 12px; margin-top: 8px;
+  }
   .aid-form-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
-  .aid-form label { display: block; font-size: 12px; color: #9fc4b2; margin-bottom: 8px; }
-  .aid-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; background: #0f1f1a; color: #d9efe3; border: 1px solid #3a7a5f; border-radius: 8px; padding: 8px; font-size: 14px; }
+  .aid-form label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 8px; }
+  .aid-form input {
+    display: block; width: 100%; box-sizing: border-box; margin-top: 3px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; font-size: 14px; font-family: inherit;
+  }
   .aid-form input:disabled { opacity: 0.55; }
   .aid-form-btns { display: flex; gap: 8px; margin-top: 4px; }
   .aid-form-btns .btn { flex: 1; }
-  #aidDeleteBtn.armed { background: #b03a2e; color: #fff; }
-  #aidFormMsg { font-size: 12px; color: #ffd23f; margin-top: 6px; min-height: 14px; }
-  #aidNote { font-size: 11px; color: #ffd23f; margin-bottom: 6px; }
-  #aidHint { font-size: 11px; color: #7fa893; margin-top: 6px; line-height: 1.5; }
-  .aid-card { background: #1a352a; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; border: 2px solid transparent; }
-  .aid-card.next { border-color: #ffd23f; }
+  #aidDeleteBtn.armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+  #aidFormMsg { font-size: 12px; color: var(--amber); margin-top: 6px; min-height: 14px; }
+  #aidNote { font-size: 11px; color: var(--amber); margin-bottom: 6px; }
+  .aid-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 10px 12px; margin-bottom: 8px;
+  }
+  .aid-card.next { border-color: var(--amber); }
   .aid-name { font-size: 14px; font-weight: 700; }
-  .aid-name .next-badge { background: #ffd23f; color: #1a1208; font-size: 10px; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
-  .aid-meta { font-size: 11px; color: #9fc4b2; margin: 2px 0 6px; }
-  .aid-group-label { font-size: 11px; color: #9fc4b2; margin: 6px 0 4px; }
+  .aid-name .next-badge {
+    background: var(--amber-soft); color: var(--amber); font-size: 10px; font-weight: 700;
+    border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px;
+  }
+  .aid-meta { font-size: 11px; color: var(--sub); margin: 2px 0 6px; }
+  .aid-group-label { font-size: 11px; color: var(--sub); margin: 6px 0 4px; }
   .aid-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .aid-chip { background: #24503f; color: #d9efe3; border: 2px solid #3a7a5f; padding: 5px 11px; border-radius: 999px; font-size: 13px; cursor: pointer; }
-  .aid-chip.sel { background: #ff8c42; border-color: #ff8c42; color: #1a1208; font-weight: 700; }
-  .aid-none { font-size: 12px; color: #9fc4b2; }
+  .aid-chip {
+    background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+    padding: 5px 11px; border-radius: 999px; font-size: 13px; cursor: pointer; min-height: 36px;
+  }
+  .aid-chip.sel { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 700; }
+  .aid-none { font-size: 12px; color: var(--sub); }
+  #resetConfirm span { color: var(--text); }
 </style>
 </head>
 <body>
 <header>
-  <h1>🏃 GPXレースサポート</h1>
-  <label class="btn" for="gpxFile">GPXを読み込む</label>
-  <button class="btn secondary" id="sampleBtn" type="button">サンプルで試す</button>
-  <button class="btn secondary" id="testCourseBtn" type="button">テストコース（浦和10km）</button>
-  <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" style="display:none">
   <span id="fileName">GPXファイルを選んでください</span>
-  <div class="sub">コース表示・現在地・高低図。位置情報はこの端末の中だけで処理され、外部に送信されません。</div>
+  <div class="menu-wrap">
+    <button class="btn secondary" id="menuBtn" type="button" aria-label="メニュー">⋮</button>
+    <div id="menuDrop">
+      <label class="menu-item" for="gpxFile">GPXを読み込む</label>
+      <button class="menu-item" id="sampleBtn" type="button">サンプルで試す</button>
+      <button class="menu-item" id="testCourseBtn" type="button">テストコース（浦和区ラン）</button>
+    </div>
+  </div>
+  <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" style="display:none">
 </header>
 
+<div id="topArea">
+<div id="controls">
+  <button class="btn secondary" id="locateBtn" type="button">GPS</button>
+  <button class="btn secondary on" id="followBtn" type="button">追従</button>
+  <button class="btn secondary on" id="notifyBtn" type="button">エイド通知</button>
+</div>
+
+<div id="msg"></div>
+</div><!-- /topArea -->
+
 <div id="tabBar">
-  <button class="tab-btn on" id="tabPos" type="button">現在地</button>
-  <button class="tab-btn" id="tabMap" type="button">地図</button>
-  <button class="tab-btn" id="tabChart" type="button">高低図</button>
+  <button class="tab-btn on" id="tabMap" type="button">地図</button>
   <button class="tab-btn" id="tabAid" type="button">エイド</button>
 </div>
 
-<div class="tabpanel active" id="panelPos">
+<div class="tabpanel active" id="panelMap">
+<div id="map"></div>
 <div id="stats">
   <div class="stat"><div class="label">コース全長</div><div class="value" id="stTotal">–</div></div>
   <div class="stat"><div class="label">現在地点</div><div class="value" id="stNow">–</div></div>
   <div class="stat"><div class="label">残り</div><div class="value" id="stRemain">–</div></div>
   <div class="stat"><div class="label">現在標高</div><div class="value" id="stEle">–</div></div>
-  <div class="stat"><div class="label">次の目印まで</div><div class="value" id="stNext">–</div></div>
-  <div class="stat"><div class="label">GPS精度</div><div class="value" id="stAcc">–</div></div>
-  <div class="stat"><div class="label">最終更新</div><div class="value" id="stUpdated">–</div></div>
-  <div class="stat"><div class="label">経過時間</div><div class="value" id="stElapsed">–</div></div>
-  <div class="stat"><div class="label">平均ペース</div><div class="value" id="stPace">–</div></div>
+  <div class="stat"><div class="label">次のエイドまで</div><div class="value" id="stNext">–</div></div>
 </div>
-
-<div id="controls">
-  <button class="btn" id="startBtn" type="button">レーススタート</button>
-  <button class="btn" id="locateBtn" type="button">現在地を表示</button>
-  <button class="btn secondary" id="followBtn" type="button">追従：OFF</button>
-  <button class="btn secondary" id="fitBtn" type="button">コース全体</button>
-  <button class="btn secondary" id="notifyBtn" type="button">エイド通知：OFF</button>
-  <button class="btn secondary" id="notifyTestBtn" type="button">通知テスト</button>
-  <button class="btn secondary" id="keepAliveBtn" type="button">継続モード：OFF</button>
-</div>
-<div id="msg"></div>
-</div><!-- /panelPos -->
-
-<div class="tabpanel" id="panelMap">
-<div id="map"></div>
-</div>
-
-<div class="tabpanel" id="panelChart">
 <div id="chartWrap">
-  <div id="chartTitle"><span>高低図（タップでその地点を地図に表示）</span><span id="chartInfo"></span></div>
+  <div id="chartTitle"><span></span><span id="chartInfo"></span></div>
   <canvas id="chart"></canvas>
 </div>
 </div>
@@ -146,7 +245,6 @@
   </div>
   <div id="aidNote"></div>
   <div id="aidList"><div class="aid-none">コースを読み込むと、エイドの一覧がここに表示されます。</div></div>
-  <div id="aidHint">各エイドで「自分が摂るもの」をタップして選んでください。選択はこの端末に保存されるので、使う人ごとに自分の計画を持てます。</div>
   <button class="btn secondary" id="aidEditBtn" type="button">エイドを編集</button>
   <div id="aidEditor" style="display:none">
     <div id="aidEditList"></div>
@@ -166,9 +264,14 @@
   </div>
 </div>
 
-<footer>
-  使い方：レース前にGPXを読み込んでおき、走りながら「現在地を表示」を押すと、コース上の現在地点・残り距離・高低図上の位置が分かります。表示中はボタンが黄色くなります。前回表示したまま終わった場合は、次回起動時に自動で再開します。長時間の使用は電池を消費します。
-</footer>
+<div id="bottomBar">
+  <button class="btn" id="startBtn" type="button">レーススタート</button>
+  <div id="resetConfirm" style="display:none; padding-top:8px;">
+    <span style="font-size:13px; margin-right:8px;">スタート記録をリセットしますか？</span>
+    <button class="btn" id="resetYesBtn" type="button">リセットする</button>
+    <button class="btn secondary" id="resetNoBtn" type="button">やめる</button>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -178,12 +281,9 @@
   var wpts = [];       // {lat, lon, name, dist}
   var totalDist = 0;
   var posIndex = -1;   // 現在地に最も近いコース点のindex
-  var follow = false;
-  try { follow = localStorage.getItem("gpxRaceSupport.follow") === "1"; } catch (e) { follow = false; }
   var watching = false;
-  var watchId = null;
-  var watchIntent = false;
-  try { watchIntent = localStorage.getItem("gpxRaceSupport.watching") === "1"; } catch (e) { watchIntent = false; }
+  var watchId = null;   // watchPositionのID（停止時にclearWatchするため）
+  var follow = true;    // 地図の現在地追従。追従ボタンでのみ切り替え、GPSを止めても状態を保持する
 
   // ---------- エイド ----------
   var courseKey = null;  // コースの識別子（提供品情報と摂取計画のひも付け用）
@@ -197,12 +297,13 @@
       "エイド1": { drinks: ["水", "スポーツドリンク", "コーラ"], foods: ["バナナ", "おにぎり", "塩タブレット"] },
       "エイド2": { drinks: ["水", "スポーツドリンク", "味噌汁"], foods: ["うどん", "オレンジ", "チョコレート", "塩タブレット"] }
     },
-    "urawa-test": {
+    // テストコース（浦和区ラン約10.2km）：エイド接近通知のテスト用ダミー提供品
+    "test-course": {
       "エイド1": { drinks: ["水", "スポーツドリンク"], foods: ["バナナ", "塩タブレット"] },
       "エイド2": { drinks: ["水", "コーラ"], foods: ["おにぎり", "オレンジ"] },
-      "エイド3": { drinks: ["水", "スポーツドリンク", "味噌汁"], foods: ["うどん", "チョコレート"] },
-      "エイド4": { drinks: ["水", "コーラ"], foods: ["バナナ", "塩タブレット"] },
-      "エイド5": { drinks: ["水", "スポーツドリンク"], foods: ["おにぎり", "オレンジ", "チョコレート"] }
+      "エイド3": { drinks: ["水", "スポーツドリンク", "味噌汁"], foods: ["うどん", "チョコレート", "塩タブレット"] },
+      "エイド4": { drinks: ["水", "コーラ"], foods: ["バナナ", "おにぎり"] },
+      "エイド5": { drinks: ["水", "スポーツドリンク"], foods: ["ゼリードリンク", "塩タブレット"] }
     }
   };
 
@@ -249,14 +350,17 @@
   // ---------- エイド接近通知 ----------
   var NOTIFY_KEY = "gpxRaceSupport.aidNotify";
   var NOTIFY_DIST = 200;   // エイドの何m手前で知らせるか
-  var notifyOn = false;
-  try { notifyOn = localStorage.getItem(NOTIFY_KEY) === "1"; } catch (e) { notifyOn = false; }
+  var notifyOn = true;
+  try {
+    var notifyStored = localStorage.getItem(NOTIFY_KEY);
+    notifyOn = (notifyStored === null) ? true : (notifyStored === "1");
+  } catch (e) { notifyOn = true; }
   var notifiedAids = {};   // 通知済みのエイド（キー: エイド名）。コース読込でリセット
 
   function updateNotifyBtn() {
     var b = $("notifyBtn");
     if (!b) return;
-    b.textContent = "エイド通知：" + (notifyOn ? "ON" : "OFF");
+    b.textContent = "エイド通知";
     b.classList.toggle("on", notifyOn);
   }
   function fireAidNotify(aid, remain) {
@@ -320,7 +424,9 @@
     fb.textContent = "必要なものだけ表示：" + (filterOnly ? "ON" : "OFF");
     fb.classList.toggle("on", filterOnly);
     $("aidNote").textContent = (courseKey === "sample")
-      ? "※提供品はサンプルデータです（公式リスト公開後に差し替えます）" : "";
+      ? "※提供品はサンプルデータです（公式リスト公開後に差し替えます）"
+      : (courseKey === "test-course")
+        ? "※テストコースです。エイド5か所と提供品は通知テスト用のダミーです" : "";
     var list = $("aidList");
     list.innerHTML = "";
     aids.forEach(function (aid) {
@@ -410,7 +516,7 @@
   }
 
   // ---------- Googleマップ ----------
-  // APIキーは末尾のAPI読込タグに記載（サイト制限済み：matsuo474-dotcom.github.io のみ）
+  // APIキーは末尾のAPI読込タグに記載（スペース専用キー：muse.ai からの利用のみに制限済み）
   var gmap = null;          // google.maps.Map（地図タブ表示時に生成）
   var apiReady = false;     // Google Maps APIの読込完了フラグ
   var userMoved = false;    // ユーザーが自分で地図を動かしたか（再フィットで邪魔しないため）
@@ -420,25 +526,20 @@
   var mapExtras = [];       // ラベル等の付属オーバーレイ（コース再描画時に消す）
   var posMarker = null, accCircle = null, peekMarker = null;
 
+  // 配色トークン（CSS変数と同値。Canvas・地図はJS側で参照する）
+  function isDarkScheme() { return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  function accentColor() { return isDarkScheme() ? "#ff6b35" : "#e8490f"; }
+  function tealColor() { return isDarkScheme() ? "#2ec4a6" : "#0e7c6b"; }
+  function blueColor() { return isDarkScheme() ? "#7aa7e8" : "#2456a6"; }
+  function amberColor() { return isDarkScheme() ? "#e8b44a" : "#b7790a"; }
+  function subColor() { return isDarkScheme() ? "#9aa79c" : "#5f6a5f"; }
+  function gridColor(strong) {
+    if (isDarkScheme()) return strong ? "rgba(255,255,255,.25)" : "rgba(255,255,255,.10)";
+    return strong ? "rgba(20,25,20,.22)" : "rgba(20,25,20,.08)";
+  }
+
   function ll(p) { return { lat: p.lat, lng: p.lon }; }
   function clearFromMap(obj) { if (obj) obj.setMap(null); }
-
-  function makeLabel(pos, text) {
-    var div = document.createElement("div");
-    div.className = "wpt-label g-label";
-    div.textContent = text;
-    var ov = new google.maps.OverlayView();
-    ov.onAdd = function () { this.getPanes().floatPane.appendChild(div); };
-    ov.draw = function () {
-      var pr = this.getProjection();
-      if (!pr) return;
-      var px = pr.fromLatLngToDivPixel(pos);
-      if (px) { div.style.left = px.x + "px"; div.style.top = px.y + "px"; }
-    };
-    ov.onRemove = function () { if (div.parentNode) div.parentNode.removeChild(div); };
-    ov.setMap(gmap);
-    return ov;
-  }
 
   function fitCourse() {
     if (!gmap || pts.length < 2) return;
@@ -474,8 +575,10 @@
     if (!el || el.clientWidth < 50 || el.clientHeight < 50) return;
     gmap = new google.maps.Map(el, {
       center: { lat: 35.5, lng: 138.7 }, zoom: 11,
-      mapTypeId: "roadmap", mapTypeControl: true,
-      streetViewControl: false, fullscreenControl: true, zoomControl: true
+      mapTypeId: "roadmap",
+      // Googleマップ標準コントロールはすべて非表示（ピンチズーム等のジェスチャは既定のまま有効）
+      mapTypeControl: false, zoomControl: false,
+      streetViewControl: false, fullscreenControl: false
     });
     lastMapW = el.clientWidth; lastMapH = el.clientHeight;
     gmap.addListener("dragstart", function () { userMoved = true; });
@@ -506,6 +609,12 @@
       .observe(document.getElementById("map"));
   }
 
+
+  var escHtml = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
   var $ = function (id) { return document.getElementById(id); };
   var msg = function (t) { $("msg").textContent = t || ""; };
   var fmtKm = function (m) { return (m / 1000).toFixed(1); };
@@ -576,7 +685,7 @@
     $("stNow").textContent = "–"; $("stRemain").textContent = "–";
     $("stEle").textContent = "–"; $("stNext").textContent = "–";
     showTab("map");
-    msg("コースを読み込みました。「現在地を表示」を押すとGPSで現在地を出します。");
+    msg("コースを読み込みました。");
   }
 
   function nearestIndex(loc) {
@@ -600,16 +709,14 @@
     mapExtras.forEach(clearFromMap); mapExtras = [];
     var path = pts.map(ll);
     courseLine = new google.maps.Polyline({
-      path: path, strokeColor: "#ff5722", strokeWeight: 4, strokeOpacity: 0.9, map: gmap
+      path: path, strokeColor: accentColor(), strokeWeight: 4, strokeOpacity: 0.9, map: gmap
     });
+    // スタート／ゴール／ウェイポイントはすべてピンのみ（名前・距離のテキストラベルは表示しない）
     startMarker = new google.maps.Marker({ position: path[0], map: gmap });
-    mapExtras.push(makeLabel(path[0], "スタート"));
     goalMarker = new google.maps.Marker({ position: path[path.length - 1], map: gmap });
-    mapExtras.push(makeLabel(path[path.length - 1], "ゴール"));
     wpts.forEach(function (w) {
       var pos = { lat: w.lat, lng: w.lon };
       mapExtras.push(new google.maps.Marker({ position: pos, map: gmap }));
-      mapExtras.push(makeLabel(pos, (w.name || "目印") + "（" + fmtKm(w.dist) + "km）"));
     });
     fitCourse();
   }
@@ -623,7 +730,8 @@
   function chartGeom() {
     var c = $("chart");
     var w = c.clientWidth, h = c.clientHeight;
-    return { w: w, h: h, padL: 6, padR: 6, padT: 14, padB: 16 };
+    // padL: 縦軸（標高）の目盛りラベル用 / padB: 横軸（距離）の目盛りラベル用
+    return { w: w, h: h, padL: 38, padR: 8, padT: 8, padB: 18 };
   }
   function eleRange() {
     var mn = Infinity, mx = -Infinity;
@@ -636,12 +744,13 @@
     var c = $("chart");
     var dpr = window.devicePixelRatio || 1;
     var g = chartGeom();
+    if (g.w < 20 || g.h < 20) return; // 地図タブ非表示時などサイズ0のときは描かない（表示時に再描画する）
     if (c.width !== Math.round(g.w * dpr)) { c.width = Math.round(g.w * dpr); c.height = Math.round(g.h * dpr); }
     var ctx = c.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, g.w, g.h);
     if (pts.length < 2) {
-      ctx.fillStyle = "#9fc4b2"; ctx.font = "12px sans-serif";
+      ctx.fillStyle = subColor(); ctx.font = '12px "Noto Sans JP", sans-serif';
       ctx.fillText("GPXを読み込むと高低図が表示されます", 10, 30);
       return;
     }
@@ -649,37 +758,67 @@
     var iw = g.w - g.padL - g.padR, ih = g.h - g.padT - g.padB;
     var X = function (d) { return g.padL + (d / totalDist) * iw; };
     var Y = function (e) { return g.padT + ih - ((e - er.mn) / (er.mx - er.mn)) * ih; };
+    var baseY = g.padT + ih;
 
+    // 縦軸（標高）の目盛り：グリッド線＋ラベル
+    ctx.font = '11px "Barlow Condensed", sans-serif';
+    var yTicks = 4;
+    for (var ti = 0; ti <= yTicks; ti++) {
+      var ev = er.mn + (er.mx - er.mn) * (ti / yTicks);
+      var ty = Y(ev);
+      ctx.strokeStyle = gridColor(false); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(g.padL, ty); ctx.lineTo(g.padL + iw, ty); ctx.stroke();
+      ctx.fillStyle = subColor(); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(Math.round(ev)), g.padL - 5, ty);
+    }
+    // 横軸（距離）の目盛り：目盛り線＋ラベル（km）
+    var xTicks = 6;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (var xi = 0; xi <= xTicks; xi++) {
+      var dd = totalDist * (xi / xTicks);
+      var tx = X(dd);
+      ctx.strokeStyle = gridColor(true); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx, baseY); ctx.lineTo(tx, baseY + 4); ctx.stroke();
+      ctx.fillStyle = subColor();
+      var lab = (dd / 1000).toFixed(1);
+      if (xi === 0) ctx.textAlign = "left";
+      else if (xi === xTicks) ctx.textAlign = "right";
+      else ctx.textAlign = "center";
+      ctx.fillText(lab, tx, baseY + 6);
+    }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+
+    // 塗りつぶし型プロフィール（Garmin Connect風）
     ctx.beginPath();
     pts.forEach(function (p, i) {
       var x = X(p.dist), y = Y(p.ele === null ? er.mn : p.ele);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = "#ffb27a"; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.lineTo(X(totalDist), g.padT + ih); ctx.lineTo(X(0), g.padT + ih); ctx.closePath();
-    ctx.fillStyle = "rgba(255,140,66,.25)"; ctx.fill();
-
-    // 目印（ウェイポイント）
-    ctx.fillStyle = "#9fc4b2"; ctx.font = "9px sans-serif";
-    wpts.forEach(function (w) {
-      var x = X(w.dist);
-      ctx.fillRect(x - 0.5, g.padT, 1, ih);
+    ctx.lineTo(X(totalDist), baseY); ctx.lineTo(X(0), baseY); ctx.closePath();
+    ctx.fillStyle = tealColor(); ctx.fill();
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      var x = X(p.dist), y = Y(p.ele === null ? er.mn : p.ele);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
-    // 軸ラベル
-    ctx.fillStyle = "#9fc4b2"; ctx.font = "10px sans-serif";
-    ctx.fillText("0km", g.padL, g.h - 4);
-    var t = fmtKm(totalDist) + "km";
-    ctx.fillText(t, g.w - g.padR - ctx.measureText(t).width, g.h - 4);
-    ctx.fillText(Math.round(er.mx) + "m", g.padL, 10);
-    ctx.fillText(Math.round(er.mn) + "m", g.w - g.padR - ctx.measureText(Math.round(er.mn) + "m").width, 10);
+    ctx.strokeStyle = tealColor(); ctx.lineWidth = 1.2; ctx.stroke();
+
+    // 目印（ウェイポイント）：標高ライン上に小さな●で表示（白い丸＋濃い縁取り）
+    wpts.forEach(function (w) {
+      var wp = pts[nearestIndexByDist(w.dist)];
+      var x = X(w.dist), y = Y(wp.ele === null ? er.mn : wp.ele);
+      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = "#171a17"; ctx.stroke();
+    });
 
     // 現在地
     if (posIndex >= 0) {
       var p = pts[posIndex];
       var x = X(p.dist), y = Y(p.ele === null ? er.mn : p.ele);
-      ctx.strokeStyle = "#1e90ff"; ctx.lineWidth = 2;
+      ctx.strokeStyle = blueColor(); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, g.padT); ctx.lineTo(x, g.padT + ih); ctx.stroke();
-      ctx.fillStyle = "#1e90ff";
+      ctx.fillStyle = blueColor();
       ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#fff";
       ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
@@ -687,31 +826,12 @@
     // タップ地点
     if (typeof peekDist === "number") {
       var xp = X(peekDist);
-      ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = amberColor(); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(xp, g.padT); ctx.lineTo(xp, g.padT + ih); ctx.stroke();
     }
   }
 
-  $("chart").addEventListener("click", function (ev) {
-    if (pts.length < 2) return;
-    var rect = $("chart").getBoundingClientRect();
-    var g = chartGeom();
-    var ratio = (ev.clientX - rect.left - g.padL) / (g.w - g.padL - g.padR);
-    if (ratio < 0) ratio = 0; if (ratio > 1) ratio = 1;
-    var d = ratio * totalDist;
-    var i = nearestIndexByDist(d);
-    var p = pts[i];
-    if (gmap) {
-      clearFromMap(peekMarker);
-      peekMarker = new google.maps.Marker({
-        position: ll(p), map: gmap,
-        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: "#ffd23f", fillOpacity: 0.55, strokeColor: "#ffd23f", strokeWeight: 3 }
-      });
-      gmap.panTo(ll(p));
-    }
-    $("chartInfo").textContent = fmtKm(p.dist) + "km地点・標高" + (p.ele !== null ? Math.round(p.ele) + "m" : "–");
-    drawChart(d);
-  });
+  // 高低図は地図タブ内の通常レイアウト表示（タップ操作は行わない）
   function nearestIndexByDist(d) {
     var lo = 0, hi = pts.length - 1;
     while (lo < hi) { var mid = (lo + hi) >> 1; if (pts[mid].dist < d) lo = mid + 1; else hi = mid; }
@@ -719,14 +839,11 @@
     return lo;
   }
 
-
-
   // ---------- レーススタート（経過時間・平均ペース・到着予想） ----------
   var START_KEY = "gpxRaceSupport.startTime";   // {コースキー: スタート時刻epoch ms}
   var startTimes = {};
   try { startTimes = JSON.parse(localStorage.getItem(START_KEY) || "{}") || {}; } catch (e) { startTimes = {}; }
   var startAt = null;
-  var elapsedTimer = null;
 
   function pad2(x) { return (x < 10 ? "0" : "") + x; }
   function fmtElapsed(ms) {
@@ -750,38 +867,28 @@
     if (startAt) {
       b.textContent = "スタート済み（タップでリセット）";
       b.classList.add("on");
-      $("stElapsed").textContent = fmtElapsed(Date.now() - startAt);
     } else {
       b.textContent = "レーススタート";
       b.classList.remove("on");
-      $("stElapsed").textContent = "–";
-      $("stPace").textContent = "–";
     }
-  }
-  function startElapsedTimer() {
-    if (elapsedTimer) return;
-    elapsedTimer = setInterval(function () {
-      if (startAt) $("stElapsed").textContent = fmtElapsed(Date.now() - startAt);
-    }, 1000);
   }
   function applyStartForCourse() {
     startAt = (courseKey && startTimes[courseKey]) ? startTimes[courseKey] : null;
+    var rc = $("resetConfirm");
+    if (rc) rc.style.display = "none";
     updateStartUI();
-    if (startAt) startElapsedTimer();
+    setKeepAlive(!!startAt);   // スタート済みのコースでは継続モードもONに戻す
   }
 
   // ---------- 継続モード（画面オフでも追従を続ける） ----------
-  var KA_KEY = "gpxRaceSupport.keepAlive";
+  // ボタンは廃止し、レーススタート中のみON（スタートでON、リセットでOFF）
   var keepAliveOn = false;
-  try { keepAliveOn = localStorage.getItem(KA_KEY) === "1"; } catch (e) { keepAliveOn = false; }
   var kaAudio = null;
   var SILENT_WAV = "data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAoA8AAKAPAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
 
-  function updateKaBtn() {
-    var b = $("keepAliveBtn");
-    if (!b) return;
-    b.textContent = "継続モード：" + (keepAliveOn ? "ON" : "OFF");
-    b.classList.toggle("on", keepAliveOn);
+  function setKeepAlive(on) {
+    keepAliveOn = on;
+    if (on) startKeepAlive(); else stopKeepAlive();
   }
   function startKeepAlive() {
     if (!keepAliveOn) return;
@@ -819,11 +926,11 @@
       if (!posMarker) {
         posMarker = new google.maps.Marker({
           position: gl, map: gmap, zIndex: 999,
-          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#1e90ff", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 3 }
+          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: blueColor(), fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 3 }
         });
         accCircle = new google.maps.Circle({
           center: gl, radius: pos.coords.accuracy || 0, map: gmap, clickable: false,
-          strokeColor: "#1e90ff", strokeWeight: 1, fillColor: "#1e90ff", fillOpacity: 0.12
+          strokeColor: blueColor(), strokeWeight: 1, fillColor: blueColor(), fillOpacity: 0.12
         });
       } else {
         posMarker.setPosition(gl);
@@ -832,11 +939,6 @@
       }
       if (follow) gmap.panTo(gl);
     }
-    $("stAcc").innerHTML = "±" + Math.round(pos.coords.accuracy || 0) + " <small>m</small>";
-    var nowD = new Date();
-    var pad2 = function (x) { return (x < 10 ? "0" : "") + x; };
-    $("stUpdated").textContent = pad2(nowD.getHours()) + ":" + pad2(nowD.getMinutes()) + ":" + pad2(nowD.getSeconds());
-
     if (pts.length >= 2) {
       posIndex = nearestIndex(loc);
       var p = pts[posIndex];
@@ -848,12 +950,10 @@
         : (p.ele !== null ? Math.round(p.ele) + " <small>m</small>" : "–");
       var next = null;
       for (var i = 0; i < wpts.length; i++) { if (wpts[i].dist > p.dist + 30) { next = wpts[i]; break; } }
-      if (next) $("stNext").innerHTML = fmtKm(next.dist - p.dist) + " <small>km（" + (next.name || "目印") + "）</small>";
+      if (next) $("stNext").innerHTML = fmtKm(next.dist - p.dist) + " <small>km（" + escHtml(next.name || "目印") + "）</small>";
       else if (wpts.length) $("stNext").textContent = "ゴールまで " + fmtKm(totalDist - p.dist) + "km";
       else $("stNext").textContent = "–";
       msg(off > 200 ? "コースから約" + Math.round(off) + "m離れています。最寄りのコース地点を表示しています。" : "");
-      var paceNow = avgPaceSecPerKm(p.dist);
-      $("stPace").textContent = paceNow ? fmtPace(paceNow) : "–";
       updateAidDistances();
       checkAidNotify(p.dist);
       drawChart();
@@ -865,31 +965,26 @@
   function updateLocateBtn() {
     var b = $("locateBtn");
     if (!b) return;
-    b.textContent = watching ? "現在地を表示中（タップで停止）" : "現在地を表示";
+    b.textContent = "GPS";
     b.classList.toggle("on", watching);
   }
   function startWatching() {
-    if (!("geolocation" in navigator)) { msg("このブラウザは位置情報に対応していません。"); return; }
     if (watching) return;
+    if (!("geolocation" in navigator)) { msg("このブラウザは位置情報に対応していません。"); return; }
     watching = true;
-    try { localStorage.setItem("gpxRaceSupport.watching", "1"); } catch (e) {}
+    updateLocateBtn();
     watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     startKeepAlive();
-    if (!follow) {
-      follow = true;
-      try { localStorage.setItem("gpxRaceSupport.follow", "1"); } catch (e) {}
-      updateFollowBtn();
-    }
-    updateLocateBtn();
   }
   function stopWatching() {
     if (!watching) return;
     watching = false;
-    try { localStorage.setItem("gpxRaceSupport.watching", "0"); } catch (e) {}
-    if (watchId != null && navigator.geolocation.clearWatch) { try { navigator.geolocation.clearWatch(watchId); } catch (e) {} }
-    watchId = null;
-    stopKeepAlive();
+    if (watchId !== null) {
+      try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+      watchId = null;
+    }
     updateLocateBtn();
+    msg("GPSを止めました。");
   }
   $("locateBtn").addEventListener("click", function () {
     if (watching) stopWatching(); else startWatching();
@@ -897,29 +992,12 @@
   function updateFollowBtn() {
     var b = $("followBtn");
     if (!b) return;
-    b.textContent = "追従：" + (follow ? "ON" : "OFF");
     b.classList.toggle("on", follow);
   }
   $("followBtn").addEventListener("click", function () {
     follow = !follow;
-    try { localStorage.setItem("gpxRaceSupport.follow", follow ? "1" : "0"); } catch (e) {}
     updateFollowBtn();
     if (follow) centerOnPos(true);
-  });
-  $("fitBtn").addEventListener("click", function () {
-    if (courseLine) fitCourse();
-  });
-  $("notifyTestBtn").addEventListener("click", function () {
-    var aid = aids.length ? aids[0] : { name: "テストエイド", dist: 2000 };
-    var fire = function () { fireAidNotify(aid, NOTIFY_DIST); };
-    if ("Notification" in window && Notification.permission === "default") {
-      try {
-        var r = Notification.requestPermission();
-        if (r && r.then) r.then(function () { fire(); }); else fire();
-      } catch (e) { fire(); }
-    } else {
-      fire();
-    }
   });
   $("notifyBtn").addEventListener("click", function () {
     notifyOn = !notifyOn;
@@ -936,36 +1014,40 @@
     }
     updateNotifyBtn();
   });
-  $("keepAliveBtn").addEventListener("click", function () {
-    keepAliveOn = !keepAliveOn;
-    try { localStorage.setItem(KA_KEY, keepAliveOn ? "1" : "0"); } catch (e) {}
-    if (keepAliveOn) {
-      startKeepAlive();
-      msg("継続モードON：画面を消しても追従が続くよう試みます。あわせて端末設定でChromeの電池最適化を外すと安定します。");
-    } else {
-      stopKeepAlive();
-    }
-    updateKaBtn();
-  });
+
+  function doResetStart() {
+    if (!courseKey || !startAt) return;
+    delete startTimes[courseKey];
+    startAt = null;
+    try { localStorage.setItem(START_KEY, JSON.stringify(startTimes)); } catch (e) {}
+    $("resetConfirm").style.display = "none";
+    updateStartUI();
+    setKeepAlive(false);   // スタート取り消しで継続モードもOFF
+    updateAidDistances();
+    msg("スタート記録をリセットしました。");
+  }
   $("startBtn").addEventListener("click", function () {
     if (!courseKey) { msg("まずコース（GPX）を読み込んでください。"); return; }
     if (startAt) {
-      if (!window.confirm("スタート記録をリセットしますか？")) return;
-      delete startTimes[courseKey];
-      startAt = null;
-    } else {
-      startAt = Date.now();
-      startTimes[courseKey] = startAt;
-      startElapsedTimer();
-      msg("レーススタート！経過時間の計測を開始しました。");
+      // スペース内ではブラウザ標準の確認ダイアログが使えないため、ページ内UIで確認する
+      $("resetConfirm").style.display = "";
+      return;
     }
+    startAt = Date.now();
+    startTimes[courseKey] = startAt;
+    setKeepAlive(true);   // スタートと同時に継続モードをONにする
+    msg("レーススタート！経過時間の計測を開始しました。");
     try { localStorage.setItem(START_KEY, JSON.stringify(startTimes)); } catch (e) {}
     updateStartUI();
     updateAidDistances();
   });
+  $("resetYesBtn").addEventListener("click", doResetStart);
+  $("resetNoBtn").addEventListener("click", function () {
+    $("resetConfirm").style.display = "none";
+  });
 
   // ---------- タブ切り替え ----------
-  var TAB_NAMES = ["pos", "map", "chart", "aid"];
+  var TAB_NAMES = ["map", "aid"];
   function tabCap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function showTab(name) {
     TAB_NAMES.forEach(function (t) {
@@ -975,22 +1057,19 @@
     });
     if (name === "map") {
       setTimeout(function () {
+        drawChart();
         ensureMap();
         if (!gmap) return;
         syncMapSize(false);
         // レイアウトが遅れて確定する場合に備え、少し置いてもう一度同期する
-        setTimeout(function () { ensureMap(); syncMapSize(false); }, 300);
-        setTimeout(function () { ensureMap(); syncMapSize(false); if (follow) centerOnPos(true); }, 900);
+        setTimeout(function () { ensureMap(); syncMapSize(false); drawChart(); }, 300);
+        setTimeout(function () { ensureMap(); syncMapSize(false); if (follow) centerOnPos(true); drawChart(); }, 900);
       }, 30);
-    }
-    if (name === "chart") {
-      setTimeout(function () { drawChart(); }, 30);
     }
   }
   TAB_NAMES.forEach(function (t) {
     $("tab" + tabCap(t)).addEventListener("click", function () { showTab(t); });
   });
-
 
   // ---------- コースの自動保存・復元（再読み込み対策） ----------
   function idbOpen(cb) {
@@ -1161,6 +1240,13 @@
     reader.readAsText(f);
   });
 
+  // ---------- テストコース（内蔵） ----------
+  // よく走る浦和区ランの実GPX（約10.2km）を間引いて内蔵。エイド5か所は通知テスト用。
+  var TEST_GPX = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"moko-testcourse\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<wpt lat=\"35.890523\" lon=\"139.659936\"><name>エイド1</name></wpt>\n<wpt lat=\"35.894107\" lon=\"139.645662\"><name>エイド2</name></wpt>\n<wpt lat=\"35.902822\" lon=\"139.644780\"><name>エイド3</name></wpt>\n<wpt lat=\"35.903084\" lon=\"139.650018\"><name>エイド4</name></wpt>\n<wpt lat=\"35.893663\" lon=\"139.659784\"><name>エイド5</name></wpt>\n<trk><name>浦和区 ラン（テストコース）</name><trkseg>\n<trkpt lat=\"35.886001\" lon=\"139.664366\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.886049\" lon=\"139.664538\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.886030\" lon=\"139.664711\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885907\" lon=\"139.664764\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885777\" lon=\"139.664798\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885643\" lon=\"139.664836\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885503\" lon=\"139.664875\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885365\" lon=\"139.664928\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885229\" lon=\"139.664977\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885208\" lon=\"139.665103\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885340\" lon=\"139.665175\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885479\" lon=\"139.665217\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885609\" lon=\"139.665277\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885715\" lon=\"139.665408\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885769\" lon=\"139.665547\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.885822\" lon=\"139.665709\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.885901\" lon=\"139.665875\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.885994\" lon=\"139.665994\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886126\" lon=\"139.666043\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886250\" lon=\"139.666119\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886394\" lon=\"139.666185\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886498\" lon=\"139.666257\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886640\" lon=\"139.666232\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886775\" lon=\"139.666169\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.886902\" lon=\"139.666127\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.887042\" lon=\"139.666094\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.887192\" lon=\"139.666056\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.887314\" lon=\"139.666017\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.887459\" lon=\"139.665964\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.887584\" lon=\"139.665940\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.887733\" lon=\"139.665918\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.887865\" lon=\"139.665886\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.888004\" lon=\"139.665839\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.888143\" lon=\"139.665789\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.888261\" lon=\"139.665740\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.888409\" lon=\"139.665705\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.888544\" lon=\"139.665662\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.888673\" lon=\"139.665612\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.888821\" lon=\"139.665570\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.888947\" lon=\"139.665524\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.889090\" lon=\"139.665456\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.889215\" lon=\"139.665398\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.889341\" lon=\"139.665363\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.889496\" lon=\"139.665314\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.889624\" lon=\"139.665269\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.889745\" lon=\"139.665217\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.889902\" lon=\"139.665178\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.890024\" lon=\"139.665147\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.890159\" lon=\"139.665100\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.890316\" lon=\"139.665052\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.890440\" lon=\"139.665010\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.890570\" lon=\"139.664964\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.890719\" lon=\"139.664901\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.890836\" lon=\"139.664862\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.890977\" lon=\"139.664805\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.891118\" lon=\"139.664774\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.891322\" lon=\"139.664648\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.891379\" lon=\"139.664629\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.891495\" lon=\"139.664605\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.891636\" lon=\"139.664583\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.891769\" lon=\"139.664529\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.891919\" lon=\"139.664474\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.892039\" lon=\"139.664424\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.892166\" lon=\"139.664357\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.892302\" lon=\"139.664283\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.892426\" lon=\"139.664250\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.892575\" lon=\"139.664222\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.892703\" lon=\"139.664186\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.892842\" lon=\"139.664131\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.892905\" lon=\"139.663992\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.892783\" lon=\"139.663923\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892665\" lon=\"139.663842\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892535\" lon=\"139.663756\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892410\" lon=\"139.663702\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892289\" lon=\"139.663623\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892164\" lon=\"139.663538\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892044\" lon=\"139.663447\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891903\" lon=\"139.663346\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891782\" lon=\"139.663264\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891666\" lon=\"139.663192\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891531\" lon=\"139.663140\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891394\" lon=\"139.663106\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891179\" lon=\"139.663032\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.891113\" lon=\"139.663006\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890972\" lon=\"139.662973\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890827\" lon=\"139.662951\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890705\" lon=\"139.662947\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890582\" lon=\"139.662879\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890528\" lon=\"139.662725\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890517\" lon=\"139.662530\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890505\" lon=\"139.662369\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890486\" lon=\"139.662190\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890488\" lon=\"139.662013\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890494\" lon=\"139.661836\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890501\" lon=\"139.661658\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890509\" lon=\"139.661502\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890521\" lon=\"139.661314\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890522\" lon=\"139.661139\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890540\" lon=\"139.660981\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890536\" lon=\"139.660795\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.890526\" lon=\"139.660624\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.890523\" lon=\"139.660445\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.890530\" lon=\"139.660265\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.890521\" lon=\"139.660114\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890523\" lon=\"139.659936\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890538\" lon=\"139.659754\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890553\" lon=\"139.659585\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890583\" lon=\"139.659435\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890600\" lon=\"139.659261\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890602\" lon=\"139.659079\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890600\" lon=\"139.658907\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890599\" lon=\"139.658736\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890611\" lon=\"139.658541\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890623\" lon=\"139.658369\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890646\" lon=\"139.658223\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890693\" lon=\"139.658053\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890749\" lon=\"139.657881\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890807\" lon=\"139.657707\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890863\" lon=\"139.657555\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890905\" lon=\"139.657414\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890918\" lon=\"139.657232\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890897\" lon=\"139.657058\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890867\" lon=\"139.656902\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890839\" lon=\"139.656729\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890811\" lon=\"139.656551\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890777\" lon=\"139.656380\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890749\" lon=\"139.656203\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890721\" lon=\"139.656022\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890699\" lon=\"139.655879\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890675\" lon=\"139.655688\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890644\" lon=\"139.655518\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890617\" lon=\"139.655359\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890586\" lon=\"139.655186\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890559\" lon=\"139.655009\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890534\" lon=\"139.654860\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890509\" lon=\"139.654661\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.890480\" lon=\"139.654519\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.890422\" lon=\"139.654339\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890375\" lon=\"139.654173\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890330\" lon=\"139.654029\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890276\" lon=\"139.653865\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890229\" lon=\"139.653696\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890173\" lon=\"139.653545\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890122\" lon=\"139.653376\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890062\" lon=\"139.653214\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889998\" lon=\"139.653061\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889925\" lon=\"139.652903\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.889842\" lon=\"139.652755\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.889770\" lon=\"139.652609\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.889706\" lon=\"139.652474\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.889656\" lon=\"139.652296\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.889651\" lon=\"139.652106\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889642\" lon=\"139.651968\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889639\" lon=\"139.651771\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889630\" lon=\"139.651600\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889628\" lon=\"139.651439\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889638\" lon=\"139.651254\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889735\" lon=\"139.651138\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.889864\" lon=\"139.651078\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890002\" lon=\"139.651025\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890128\" lon=\"139.650965\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890245\" lon=\"139.650888\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890376\" lon=\"139.650804\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890499\" lon=\"139.650710\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890580\" lon=\"139.650560\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890653\" lon=\"139.650440\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890745\" lon=\"139.650286\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890848\" lon=\"139.650153\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.890934\" lon=\"139.650015\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891001\" lon=\"139.649887\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891090\" lon=\"139.649747\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891192\" lon=\"139.649612\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891283\" lon=\"139.649501\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891391\" lon=\"139.649388\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891494\" lon=\"139.649252\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891584\" lon=\"139.649143\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891690\" lon=\"139.649011\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891810\" lon=\"139.648911\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.891923\" lon=\"139.648804\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892013\" lon=\"139.648703\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892105\" lon=\"139.648555\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892177\" lon=\"139.648389\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892243\" lon=\"139.648265\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892373\" lon=\"139.648162\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892499\" lon=\"139.648074\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892606\" lon=\"139.647992\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892737\" lon=\"139.647907\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892847\" lon=\"139.647829\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892975\" lon=\"139.647740\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.893107\" lon=\"139.647655\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.893234\" lon=\"139.647564\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893338\" lon=\"139.647477\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893462\" lon=\"139.647360\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893539\" lon=\"139.647244\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893613\" lon=\"139.647080\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893639\" lon=\"139.646901\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893616\" lon=\"139.646756\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893508\" lon=\"139.646634\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893373\" lon=\"139.646545\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893259\" lon=\"139.646472\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893129\" lon=\"139.646397\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893005\" lon=\"139.646314\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.892932\" lon=\"139.646155\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.892927\" lon=\"139.646002\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.892937\" lon=\"139.645828\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.892997\" lon=\"139.645662\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893100\" lon=\"139.645564\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.893220\" lon=\"139.645442\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893322\" lon=\"139.645341\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893453\" lon=\"139.645248\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893577\" lon=\"139.645292\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893700\" lon=\"139.645393\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893818\" lon=\"139.645497\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.893915\" lon=\"139.645578\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.894063\" lon=\"139.645642\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.894184\" lon=\"139.645691\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.894329\" lon=\"139.645741\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.894451\" lon=\"139.645822\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.894584\" lon=\"139.645913\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.894716\" lon=\"139.645989\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.894825\" lon=\"139.646059\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.894946\" lon=\"139.646148\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895076\" lon=\"139.646203\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895226\" lon=\"139.646177\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895330\" lon=\"139.646075\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895432\" lon=\"139.645973\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895560\" lon=\"139.645862\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895665\" lon=\"139.645774\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895800\" lon=\"139.645673\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.895914\" lon=\"139.645592\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896034\" lon=\"139.645490\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896132\" lon=\"139.645386\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896202\" lon=\"139.645216\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896273\" lon=\"139.645066\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896350\" lon=\"139.644943\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896457\" lon=\"139.644811\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896551\" lon=\"139.644709\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.896734\" lon=\"139.644555\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.896785\" lon=\"139.644508\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.896930\" lon=\"139.644423\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.897067\" lon=\"139.644306\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.897035\" lon=\"139.644180\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.896979\" lon=\"139.644016\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.896928\" lon=\"139.643887\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.896859\" lon=\"139.643713\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.896805\" lon=\"139.643549\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.896759\" lon=\"139.643403\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.896709\" lon=\"139.643235\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.896659\" lon=\"139.643062\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.896616\" lon=\"139.642912\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.896565\" lon=\"139.642746\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.896515\" lon=\"139.642581\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.896467\" lon=\"139.642408\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896424\" lon=\"139.642255\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896367\" lon=\"139.642098\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896283\" lon=\"139.641947\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896229\" lon=\"139.641800\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896169\" lon=\"139.641631\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896160\" lon=\"139.641477\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896273\" lon=\"139.641385\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.896426\" lon=\"139.641330\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.896556\" lon=\"139.641307\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.896699\" lon=\"139.641260\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.896826\" lon=\"139.641223\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.896981\" lon=\"139.641190\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.897100\" lon=\"139.641139\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.897230\" lon=\"139.641100\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.897349\" lon=\"139.641184\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897431\" lon=\"139.641359\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897477\" lon=\"139.641510\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897503\" lon=\"139.641696\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897545\" lon=\"139.641841\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897661\" lon=\"139.641920\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897809\" lon=\"139.641952\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897893\" lon=\"139.642053\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897944\" lon=\"139.642214\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898003\" lon=\"139.642402\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898028\" lon=\"139.642545\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898033\" lon=\"139.642721\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.897991\" lon=\"139.642888\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898043\" lon=\"139.643018\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898193\" lon=\"139.642949\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898333\" lon=\"139.642896\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898454\" lon=\"139.642856\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898580\" lon=\"139.642818\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898725\" lon=\"139.642771\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898860\" lon=\"139.642782\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898955\" lon=\"139.642896\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899052\" lon=\"139.643055\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899178\" lon=\"139.643295\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899204\" lon=\"139.643345\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899260\" lon=\"139.643517\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899309\" lon=\"139.643654\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899352\" lon=\"139.643823\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899382\" lon=\"139.643985\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899441\" lon=\"139.644136\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899578\" lon=\"139.644213\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899714\" lon=\"139.644216\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.899838\" lon=\"139.644156\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.899968\" lon=\"139.644092\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.900108\" lon=\"139.644074\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.900267\" lon=\"139.644070\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.900417\" lon=\"139.644096\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.900532\" lon=\"139.644123\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.900666\" lon=\"139.644161\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.900826\" lon=\"139.644199\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.900926\" lon=\"139.644269\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.900976\" lon=\"139.644435\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.900984\" lon=\"139.644605\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.900995\" lon=\"139.644811\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.901049\" lon=\"139.644955\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.901139\" lon=\"139.645090\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.901240\" lon=\"139.645204\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.901357\" lon=\"139.645302\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.901467\" lon=\"139.645385\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.901606\" lon=\"139.645442\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.901762\" lon=\"139.645434\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.901887\" lon=\"139.645414\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.901996\" lon=\"139.645308\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.902098\" lon=\"139.645165\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902183\" lon=\"139.645048\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902283\" lon=\"139.644938\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902424\" lon=\"139.644852\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902560\" lon=\"139.644830\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902687\" lon=\"139.644804\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902822\" lon=\"139.644780\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.902977\" lon=\"139.644738\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903098\" lon=\"139.644683\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903234\" lon=\"139.644596\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903338\" lon=\"139.644503\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903456\" lon=\"139.644380\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903548\" lon=\"139.644254\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903651\" lon=\"139.644148\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903784\" lon=\"139.644117\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903916\" lon=\"139.644155\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.904074\" lon=\"139.644178\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.904209\" lon=\"139.644192\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.904341\" lon=\"139.644199\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.904482\" lon=\"139.644200\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.904626\" lon=\"139.644182\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.904762\" lon=\"139.644160\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.904904\" lon=\"139.644134\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.905044\" lon=\"139.644060\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.905141\" lon=\"139.643942\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.905217\" lon=\"139.643811\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.905310\" lon=\"139.643687\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.905452\" lon=\"139.643582\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.905584\" lon=\"139.643578\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.905715\" lon=\"139.643611\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.905844\" lon=\"139.643634\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.906002\" lon=\"139.643674\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906129\" lon=\"139.643707\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906265\" lon=\"139.643731\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906396\" lon=\"139.643754\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906558\" lon=\"139.643796\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906688\" lon=\"139.643807\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906827\" lon=\"139.643828\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.906981\" lon=\"139.643849\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907105\" lon=\"139.643893\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907235\" lon=\"139.643924\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907366\" lon=\"139.643838\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907426\" lon=\"139.643708\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907489\" lon=\"139.643537\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907565\" lon=\"139.643398\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907693\" lon=\"139.643295\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907809\" lon=\"139.643225\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907874\" lon=\"139.643358\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907881\" lon=\"139.643550\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907883\" lon=\"139.643710\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907879\" lon=\"139.643883\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907886\" lon=\"139.644043\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907889\" lon=\"139.644216\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907901\" lon=\"139.644411\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907901\" lon=\"139.644578\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907908\" lon=\"139.644744\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.907910\" lon=\"139.644898\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907901\" lon=\"139.645095\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907891\" lon=\"139.645260\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907903\" lon=\"139.645446\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907923\" lon=\"139.645599\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907914\" lon=\"139.645772\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907917\" lon=\"139.645937\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907925\" lon=\"139.646116\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907939\" lon=\"139.646297\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907940\" lon=\"139.646477\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907944\" lon=\"139.646621\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907943\" lon=\"139.646830\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907953\" lon=\"139.646985\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907949\" lon=\"139.647161\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907957\" lon=\"139.647325\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907969\" lon=\"139.647492\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907980\" lon=\"139.647659\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907988\" lon=\"139.647860\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.908002\" lon=\"139.648028\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907958\" lon=\"139.648180\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907823\" lon=\"139.648231\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.907680\" lon=\"139.648240\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.907541\" lon=\"139.648239\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.907405\" lon=\"139.648243\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.907262\" lon=\"139.648251\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.907134\" lon=\"139.648264\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906984\" lon=\"139.648291\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906831\" lon=\"139.648299\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906704\" lon=\"139.648308\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906554\" lon=\"139.648322\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906414\" lon=\"139.648339\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906286\" lon=\"139.648366\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906147\" lon=\"139.648378\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.906011\" lon=\"139.648388\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905867\" lon=\"139.648393\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905716\" lon=\"139.648412\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905566\" lon=\"139.648421\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905421\" lon=\"139.648444\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905302\" lon=\"139.648460\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905152\" lon=\"139.648473\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.905010\" lon=\"139.648489\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.904867\" lon=\"139.648507\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.904729\" lon=\"139.648514\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.904590\" lon=\"139.648531\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.904444\" lon=\"139.648575\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.904296\" lon=\"139.648621\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.904183\" lon=\"139.648653\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.904063\" lon=\"139.648690\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.903916\" lon=\"139.648719\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.903754\" lon=\"139.648754\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.903646\" lon=\"139.648790\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903542\" lon=\"139.648885\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903555\" lon=\"139.649056\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.903576\" lon=\"139.649222\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.903594\" lon=\"139.649402\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.903613\" lon=\"139.649575\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.903626\" lon=\"139.649766\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.903555\" lon=\"139.649844\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.903416\" lon=\"139.649898\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.903274\" lon=\"139.649946\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.903139\" lon=\"139.650000\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.902995\" lon=\"139.650043\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.902870\" lon=\"139.650102\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.902743\" lon=\"139.650064\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.902734\" lon=\"139.649914\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.902732\" lon=\"139.649738\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.902685\" lon=\"139.649606\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.902548\" lon=\"139.649663\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.902435\" lon=\"139.649703\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.902275\" lon=\"139.649758\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.902146\" lon=\"139.649814\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.902006\" lon=\"139.649854\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901874\" lon=\"139.649891\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901735\" lon=\"139.649922\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901603\" lon=\"139.649948\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901464\" lon=\"139.649954\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901329\" lon=\"139.650004\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901216\" lon=\"139.650022\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.901072\" lon=\"139.650016\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.900934\" lon=\"139.650017\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.900499\" lon=\"139.650034\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.900474\" lon=\"139.650033\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.900450\" lon=\"139.650033\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.900368\" lon=\"139.650036\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.900202\" lon=\"139.650035\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.900070\" lon=\"139.650044\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.899925\" lon=\"139.650047\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.899793\" lon=\"139.650050\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.899650\" lon=\"139.650056\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.899514\" lon=\"139.650058\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.899368\" lon=\"139.650058\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.899234\" lon=\"139.650067\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.899097\" lon=\"139.650064\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.898958\" lon=\"139.650071\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.898814\" lon=\"139.650074\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.898669\" lon=\"139.650097\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.898541\" lon=\"139.650098\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.898499\" lon=\"139.649918\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898484\" lon=\"139.649762\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.898451\" lon=\"139.649606\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.898324\" lon=\"139.649658\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.898185\" lon=\"139.649700\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.898045\" lon=\"139.649740\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897906\" lon=\"139.649786\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897753\" lon=\"139.649849\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897648\" lon=\"139.649911\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897524\" lon=\"139.649999\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897382\" lon=\"139.650087\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897287\" lon=\"139.650187\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897168\" lon=\"139.650303\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.897066\" lon=\"139.650431\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896981\" lon=\"139.650559\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896884\" lon=\"139.650710\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896823\" lon=\"139.650828\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896743\" lon=\"139.650968\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896658\" lon=\"139.651121\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896578\" lon=\"139.651272\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.896505\" lon=\"139.651421\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.896421\" lon=\"139.651573\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.896358\" lon=\"139.651692\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.896278\" lon=\"139.651834\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.896199\" lon=\"139.651981\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.896121\" lon=\"139.652124\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.896044\" lon=\"139.652274\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895967\" lon=\"139.652420\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895888\" lon=\"139.652565\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895807\" lon=\"139.652711\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.895732\" lon=\"139.652850\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.895637\" lon=\"139.653005\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.895554\" lon=\"139.653141\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.895491\" lon=\"139.653283\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.895421\" lon=\"139.653442\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895346\" lon=\"139.653593\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895280\" lon=\"139.653742\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895198\" lon=\"139.653892\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895113\" lon=\"139.654036\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.895029\" lon=\"139.654189\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894961\" lon=\"139.654311\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894886\" lon=\"139.654458\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894807\" lon=\"139.654608\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894716\" lon=\"139.654750\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894616\" lon=\"139.654876\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894514\" lon=\"139.655003\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894424\" lon=\"139.655135\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894343\" lon=\"139.655279\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894268\" lon=\"139.655423\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894187\" lon=\"139.655575\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894122\" lon=\"139.655727\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.894050\" lon=\"139.655877\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.893978\" lon=\"139.656021\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.893918\" lon=\"139.656185\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.893881\" lon=\"139.656354\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.893856\" lon=\"139.656496\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.893822\" lon=\"139.656680\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893799\" lon=\"139.656866\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893786\" lon=\"139.657015\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893765\" lon=\"139.657189\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893748\" lon=\"139.657364\"><ele>7</ele></trkpt>\n<trkpt lat=\"35.893741\" lon=\"139.657551\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893739\" lon=\"139.657697\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893739\" lon=\"139.657873\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893726\" lon=\"139.658062\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893721\" lon=\"139.658253\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893711\" lon=\"139.658406\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893707\" lon=\"139.658594\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893704\" lon=\"139.658746\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893699\" lon=\"139.658940\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893693\" lon=\"139.659094\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893685\" lon=\"139.659258\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893671\" lon=\"139.659459\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893666\" lon=\"139.659616\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893663\" lon=\"139.659784\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893648\" lon=\"139.659986\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893641\" lon=\"139.660148\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893634\" lon=\"139.660318\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893630\" lon=\"139.660479\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893618\" lon=\"139.660645\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893619\" lon=\"139.660848\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893617\" lon=\"139.661011\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893604\" lon=\"139.661169\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893594\" lon=\"139.661339\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893591\" lon=\"139.661542\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893586\" lon=\"139.661695\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893568\" lon=\"139.661896\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893563\" lon=\"139.662043\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893554\" lon=\"139.662220\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893467\" lon=\"139.662364\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893472\" lon=\"139.662517\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893472\" lon=\"139.662697\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893476\" lon=\"139.662891\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893482\" lon=\"139.663040\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893507\" lon=\"139.663223\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893541\" lon=\"139.663403\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893581\" lon=\"139.663548\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893625\" lon=\"139.663699\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893615\" lon=\"139.663890\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893513\" lon=\"139.663955\"><ele>5</ele></trkpt>\n<trkpt lat=\"35.893387\" lon=\"139.664033\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893230\" lon=\"139.664063\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.893094\" lon=\"139.664056\"><ele>6</ele></trkpt>\n<trkpt lat=\"35.892969\" lon=\"139.664042\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.892861\" lon=\"139.664177\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.892729\" lon=\"139.664227\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892593\" lon=\"139.664265\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892490\" lon=\"139.664334\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.892341\" lon=\"139.664388\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.892204\" lon=\"139.664438\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.892084\" lon=\"139.664470\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.891939\" lon=\"139.664504\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.891785\" lon=\"139.664560\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.891668\" lon=\"139.664607\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.891391\" lon=\"139.664636\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.891365\" lon=\"139.664650\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.891268\" lon=\"139.664736\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.891147\" lon=\"139.664786\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.891011\" lon=\"139.664831\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.890865\" lon=\"139.664879\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.890741\" lon=\"139.664920\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.890598\" lon=\"139.664975\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.890460\" lon=\"139.665027\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.890316\" lon=\"139.665074\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.890179\" lon=\"139.665112\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.890038\" lon=\"139.665158\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.889912\" lon=\"139.665209\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.889781\" lon=\"139.665268\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.889649\" lon=\"139.665311\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.889505\" lon=\"139.665351\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.889353\" lon=\"139.665401\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.889235\" lon=\"139.665445\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.889112\" lon=\"139.665484\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.888962\" lon=\"139.665530\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.888832\" lon=\"139.665569\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.888676\" lon=\"139.665607\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.888552\" lon=\"139.665650\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.888403\" lon=\"139.665704\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.888289\" lon=\"139.665719\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.888236\" lon=\"139.665552\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.888207\" lon=\"139.665399\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.888166\" lon=\"139.665205\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.888141\" lon=\"139.665060\"><ele>8</ele></trkpt>\n<trkpt lat=\"35.888102\" lon=\"139.664883\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.887961\" lon=\"139.664887\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.887827\" lon=\"139.664943\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.887703\" lon=\"139.664952\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.887569\" lon=\"139.664937\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.887447\" lon=\"139.664903\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.887299\" lon=\"139.664911\"><ele>9</ele></trkpt>\n<trkpt lat=\"35.887181\" lon=\"139.665029\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.887141\" lon=\"139.665163\"><ele>10</ele></trkpt>\n<trkpt lat=\"35.887085\" lon=\"139.665344\"><ele>11</ele></trkpt>\n<trkpt lat=\"35.886990\" lon=\"139.665478\"><ele>12</ele></trkpt>\n<trkpt lat=\"35.886878\" lon=\"139.665542\"><ele>13</ele></trkpt>\n<trkpt lat=\"35.886769\" lon=\"139.665429\"><ele>14</ele></trkpt>\n<trkpt lat=\"35.886700\" lon=\"139.665275\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.886661\" lon=\"139.665107\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886634\" lon=\"139.664928\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.886624\" lon=\"139.664768\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.886589\" lon=\"139.664590\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.886545\" lon=\"139.664424\"><ele>17</ele></trkpt>\n<trkpt lat=\"35.886507\" lon=\"139.664239\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886488\" lon=\"139.664092\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886463\" lon=\"139.663911\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886460\" lon=\"139.663757\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.886452\" lon=\"139.663579\"><ele>15</ele></trkpt>\n<trkpt lat=\"35.886440\" lon=\"139.663399\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886388\" lon=\"139.663234\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886392\" lon=\"139.663093\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886447\" lon=\"139.663253\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886478\" lon=\"139.663441\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886490\" lon=\"139.663599\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886484\" lon=\"139.663757\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886501\" lon=\"139.663939\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886513\" lon=\"139.664137\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886540\" lon=\"139.664298\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886584\" lon=\"139.664469\"><ele>16</ele></trkpt>\n<trkpt lat=\"35.886615\" lon=\"139.664602\"><ele>17</ele></trkpt>\n</trkseg></trk></gpx>";
+  $("testCourseBtn").addEventListener("click", function () {
+    loadGpxText(TEST_GPX, "テストコース：浦和区 ラン（約10.2km・エイド5か所）", "test-course");
+  });
+
   $("sampleBtn").addEventListener("click", function () {
     // テスト用サンプル：河口湖の周回コース（約20km）
     var cx = 35.5178, cy = 138.7469, N = 72;
@@ -1181,40 +1267,34 @@
     loadGpxText(out.join("\n"), "サンプル（河口湖周回・テスト用）", "sample");
   });
 
-  // 内蔵テストコース：浦和区ラン（10.2kmループ、実走GPXを間引き）。エイド5件つき。接近通知のテスト用。
-  var TEST_TRACK = "35.886001,139.664366,17;35.886049,139.664538,17;35.886060,139.664669,17;35.885925,139.664758,17;35.885796,139.664794,17;35.885684,139.664823,17;35.885559,139.664858,17;35.885428,139.664903,17;35.885304,139.664953,17;35.885180,139.665037,17;35.885274,139.665140,17;35.885410,139.665195,17;35.885543,139.665240,17;35.885659,139.665325,17;35.885736,139.665453,17;35.885788,139.665597,17;35.885837,139.665758,16;35.885910,139.665891,15;35.886017,139.666015,14;35.886146,139.666049,14;35.886250,139.666119,14;35.886394,139.666185,14;35.886520,139.666273,13;35.886640,139.666232,14;35.886775,139.666169,15;35.886902,139.666127,16;35.887042,139.666094,16;35.887167,139.666063,16;35.887296,139.666023,16;35.887421,139.665981,16;35.887554,139.665942,15;35.887690,139.665924,14;35.887822,139.665898,13;35.887956,139.665862,13;35.888101,139.665807,12;35.888216,139.665751,11;35.888353,139.665721,11;35.888501,139.665675,11;35.888634,139.665630,11;35.888757,139.665589,11;35.888884,139.665555,12;35.889009,139.665496,12;35.889131,139.665436,13;35.889258,139.665382,13;35.889377,139.665352,13;35.889496,139.665314,15;35.889624,139.665269,16;35.889745,139.665217,16;35.889880,139.665181,16;35.890024,139.665147,16;35.890159,139.665100,16;35.890291,139.665058,16;35.890419,139.665015,16;35.890549,139.664968,16;35.890691,139.664908,15;35.890836,139.664862,15;35.890977,139.664805,15;35.891118,139.664774,15;35.891209,139.664727,15;35.891425,139.664613,15;35.891568,139.664602,15;35.891699,139.664557,14;35.891833,139.664509,14;35.891964,139.664466,14;35.892078,139.664392,13;35.892212,139.664336,13;35.892355,139.664260,13;35.892488,139.664246,13;35.892627,139.664208,12;35.892772,139.664166,12;35.892892,139.664071,11;35.892843,139.663956,10;35.892722,139.663883,10;35.892601,139.663804,10;35.892473,139.663734,10;35.892347,139.663661,10;35.892224,139.663581,10;35.892108,139.663498,10;35.891986,139.663403,10;35.891863,139.663316,10;35.891744,139.663240,10;35.891624,139.663175,10;35.891485,139.663129,10;35.891350,139.663098,10;35.891092,139.662998,10;35.890952,139.662975,10;35.890807,139.662953,10;35.890651,139.662930,10;35.890543,139.662790,10;35.890520,139.662595,10;35.890507,139.662398,10;35.890486,139.662220,10;35.890486,139.662047,10;35.890491,139.661871,10;35.890502,139.661690,10;35.890509,139.661502,10;35.890521,139.661314,10;35.890522,139.661139,10;35.890539,139.660956,10;35.890533,139.660760,9;35.890529,139.660568,9;35.890524,139.660384,9;35.890526,139.660202,9;35.890519,139.660030,10;35.890526,139.659855,10;35.890547,139.659670,10;35.890573,139.659496,10;35.890596,139.659321,10;35.890601,139.659137,10;35.890598,139.658963,10;35.890602,139.658795,10;35.890601,139.658611,10;35.890624,139.658403,10;35.890646,139.658223,10;35.890693,139.658053,10;35.890749,139.657881,10;35.890807,139.657707,10;35.890863,139.657555,10;35.890908,139.657389,10;35.890915,139.657210,10;35.890890,139.657031,10;35.890857,139.656843,10;35.890827,139.656669,10;35.890796,139.656498,10;35.890766,139.656323,10;35.890740,139.656140,10;35.890714,139.655965,10;35.890696,139.655797,10;35.890664,139.655632,10;35.890630,139.655453,10;35.890604,139.655277,10;35.890573,139.655103,10;35.890541,139.654921,10;35.890517,139.654747,10;35.890492,139.654574,11;35.890451,139.654419,11;35.890397,139.654250,10;35.890347,139.654086,10;35.890295,139.653917,10;35.890248,139.653752,10;35.890191,139.653600,10;35.890138,139.653430,10;35.890084,139.653265,10;35.890022,139.653109,10;35.889949,139.652955,11;35.889867,139.652808,11;35.889793,139.652658,11;35.889721,139.652498,11;35.889658,139.652333,11;35.889651,139.652151,10;35.889642,139.651938,10;35.889638,139.651742,10;35.889631,139.651565,10;35.889627,139.651381,10;35.889671,139.651194,10;35.889811,139.651101,10;35.889958,139.651040,10;35.890085,139.650987,10;35.890221,139.650906,10;35.890352,139.650819,10;35.890482,139.650734,10;35.890569,139.650586,10;35.890653,139.650440,10;35.890745,139.650286,10;35.890848,139.650153,10;35.890934,139.650015,10;35.891012,139.649865,10;35.891104,139.649728,10;35.891210,139.649590,10;35.891319,139.649463,10;35.891427,139.649345,10;35.891531,139.649207,10;35.891632,139.649066,10;35.891744,139.648964,10;35.891871,139.648856,10;35.891978,139.648749,10;35.892078,139.648609,10;35.892151,139.648445,10;35.892226,139.648286,10;35.892346,139.648175,10;35.892475,139.648090,10;35.892606,139.647992,10;35.892737,139.647907,10;35.892869,139.647814,10;35.892993,139.647721,10;35.893124,139.647640,10;35.893252,139.647546,9;35.893383,139.647438,9;35.893496,139.647317,9;35.893582,139.647165,9;35.893635,139.646996,9;35.893632,139.646814,9;35.893551,139.646667,9;35.893418,139.646575,9;35.893282,139.646487,9;35.893150,139.646406,9;35.893005,139.646314,9;35.892932,139.646155,9;35.892928,139.645966,9;35.892951,139.645759,9;35.893059,139.645605,10;35.893179,139.645481,9;35.893305,139.645361,9;35.893429,139.645259,9;35.893577,139.645292,9;35.893700,139.645393,9;35.893818,139.645497,9;35.893936,139.645594,10;35.894063,139.645642,10;35.894204,139.645696,10;35.894352,139.645753,9;35.894496,139.645855,9;35.894630,139.645936,9;35.894756,139.646016,9;35.894897,139.646116,9;35.895048,139.646193,9;35.895201,139.646189,9;35.895330,139.646075,9;35.895450,139.645957,9;35.895576,139.645844,9;35.895709,139.645740,9;35.895848,139.645650,9;35.895974,139.645538,9;35.896096,139.645431,9;35.896188,139.645279,9;35.896244,139.645112,9;35.896332,139.644964,9;35.896438,139.644834,9;35.896551,139.644709,9;35.896663,139.644614,10;35.896815,139.644483,10;35.896892,139.644428,10;35.897042,139.644212,10;35.896989,139.644053,10;35.896928,139.643887,10;35.896859,139.643713,11;35.896805,139.643549,12;35.896753,139.643372,12;35.896698,139.643199,12;35.896648,139.643025,12;35.896602,139.642856,13;35.896548,139.642691,13;35.896500,139.642532,14;35.896449,139.642349,14;35.896402,139.642178,14;35.896326,139.642027,14;35.896249,139.641859,14;35.896191,139.641689,14;35.896155,139.641500,14;35.896273,139.641385,14;35.896426,139.641330,13;35.896576,139.641297,13;35.896724,139.641258,13;35.896876,139.641209,12;35.897030,139.641174,11;35.897179,139.641105,10;35.897330,139.641157,10;35.897420,139.641322,9;35.897477,139.641510,9;35.897503,139.641696,9;35.897561,139.641874,9;35.897686,139.641927,9;35.897833,139.641962,9;35.897904,139.642114,9;35.897979,139.642296,9;35.898024,139.642486,9;35.898035,139.642688,9;35.897995,139.642860,9;35.898043,139.643018,9;35.898172,139.642960,9;35.898306,139.642904,9;35.898454,139.642856,9;35.898603,139.642810,9;35.898748,139.642763,9;35.898904,139.642829,9;35.899003,139.642977,9;35.899104,139.643138,9;35.899214,139.643370,9;35.899270,139.643547,9;35.899334,139.643757,9;35.899375,139.643950,9;35.899441,139.644136,9;35.899578,139.644213,9;35.899743,139.644204,9;35.899889,139.644138,9;35.900052,139.644074,8;35.900212,139.644067,9;35.900386,139.644088,8;35.900557,139.644126,8;35.900720,139.644175,8;35.900881,139.644225,8;35.900972,139.644398,8;35.900984,139.644605,9;35.900995,139.644811,9;35.901067,139.644984,9;35.901181,139.645141,8;35.901310,139.645268,8;35.901444,139.645366,8;35.901579,139.645440,9;35.901730,139.645437,9;35.901887,139.645414,8;35.902008,139.645289,8;35.902114,139.645144,9;35.902220,139.644998,9;35.902354,139.644885,9;35.902508,139.644841,9;35.902666,139.644813,9;35.902822,139.644780,9;35.902977,139.644738,8;35.903122,139.644669,8;35.903255,139.644579,8;35.903380,139.644462,8;35.903491,139.644327,8;35.903604,139.644184,8;35.903758,139.644118,8;35.903916,139.644155,8;35.904074,139.644178,8;35.904235,139.644194,8;35.904394,139.644199,8;35.904549,139.644193,9;35.904707,139.644170,9;35.904874,139.644139,8;35.905023,139.644077,8;35.905141,139.643942,8;35.905237,139.643781,8;35.905353,139.643639,8;35.905507,139.643575,8;35.905664,139.643598,9;35.905815,139.643627,9;35.905971,139.643660,8;35.906129,139.643707,8;35.906291,139.643735,8;35.906451,139.643767,8;35.906612,139.643806,8;35.906774,139.643821,8;35.906926,139.643833,8;35.907081,139.643886,8;35.907235,139.643924,8;35.907366,139.643838,8;35.907434,139.643685,8;35.907498,139.643509,8;35.907612,139.643354,8;35.907761,139.643250,8;35.907869,139.643317,8;35.907881,139.643550,8;35.907880,139.643749,8;35.907881,139.643950,8;35.907885,139.644150,8;35.907899,139.644344,8;35.907899,139.644545,8;35.907908,139.644744,8;35.907909,139.644923,7;35.907903,139.645122,7;35.907900,139.645335,7;35.907927,139.645555,7;35.907914,139.645772,7;35.907917,139.645972,7;35.907933,139.646191,6;35.907940,139.646408,6;35.907944,139.646621,6;35.907943,139.646830,6;35.907951,139.647024,6;35.907950,139.647231,6;35.907963,139.647429,7;35.907983,139.647623,7;35.907984,139.647825,7;35.908002,139.648028,7;35.907939,139.648196,7;35.907761,139.648235,6;35.907596,139.648241,5;35.907427,139.648242,5;35.907262,139.648251,5;35.907107,139.648273,5;35.906959,139.648294,5;35.906807,139.648304,5;35.906654,139.648313,5;35.906501,139.648324,5;35.906340,139.648358,5;35.906176,139.648374,5;35.906011,139.648388,5;35.905838,139.648394,5;35.905656,139.648415,5;35.905483,139.648433,5;35.905302,139.648460,5;35.905128,139.648475,5;35.904955,139.648497,5;35.904783,139.648511,5;35.904621,139.648525,5;35.904444,139.648575,5;35.904262,139.648617,5;35.904088,139.648682,6;35.903916,139.648719,7;35.903754,139.648754,7;35.903607,139.648804,8;35.903539,139.648925,8;35.903559,139.649124,9;35.903588,139.649329,9;35.903607,139.649541,7;35.903626,139.649766,6;35.903493,139.649864,5;35.903330,139.649928,5;35.903162,139.649988,5;35.902995,139.650043,5;35.902837,139.650107,5;35.902736,139.649988,5;35.902736,139.649769,5;35.902704,139.649596,6;35.902548,139.649663,7;35.902383,139.649721,7;35.902221,139.649781,7;35.902060,139.649840,7;35.901897,139.649880,7;35.901735,139.649922,7;35.901572,139.649946,7;35.901422,139.649964,7;35.901251,139.650035,7;35.901072,139.650016,7;35.900913,139.650018,7;35.900474,139.650033,7;35.900313,139.650034,6;35.900151,139.650034,6;35.899980,139.650046,6;35.899817,139.650046,7;35.899650,139.650056,7;35.899482,139.650058,7;35.899314,139.650061,7;35.899152,139.650065,7;35.898984,139.650067,7;35.898814,139.650074,6;35.898645,139.650100,7;35.898513,139.650046,8;35.898493,139.649852,9;35.898486,139.649657,9;35.898348,139.649648,8;35.898185,139.649700,7;35.898014,139.649747,7;35.897858,139.649811,7;35.897700,139.649880,7;35.897559,139.649976,7;35.897411,139.650064,7;35.897259,139.650208,7;35.897126,139.650350,7;35.897016,139.650507,7;35.896907,139.650676,7;35.896811,139.650853,7;35.896708,139.651031,7;35.896608,139.651210,7;35.896517,139.651395,6;35.896421,139.651573,6;35.896327,139.651746,6;35.896229,139.651925,6;35.896136,139.652095,6;35.896044,139.652274,6;35.895952,139.652445,6;35.895857,139.652620,7;35.895765,139.652795,7;35.895662,139.652960,7;35.895543,139.653173,8;35.895449,139.653380,6;35.895364,139.653561,6;35.895280,139.653742,6;35.895184,139.653920,6;35.895078,139.654097,6;35.894982,139.654280,6;35.894886,139.654458,6;35.894790,139.654641,6;35.894679,139.654804,6;35.894556,139.654951,6;35.894438,139.655108,6;35.894343,139.655279,6;35.894252,139.655451,6;35.894160,139.655638,6;35.894078,139.655822,6;35.893989,139.655996,7;35.893918,139.656185,7;35.893871,139.656394,7;35.893834,139.656607,7;35.893806,139.656823,6;35.893785,139.657045,7;35.893763,139.657256,7;35.893745,139.657479,6;35.893739,139.657697,6;35.893734,139.657914,6;35.893723,139.658137,6;35.893712,139.658368,6;35.893707,139.658594,6;35.893702,139.658825,6;35.893693,139.659056,6;35.893681,139.659303,6;35.893669,139.659535,6;35.893663,139.659784,6;35.893649,139.660025,6;35.893632,139.660282,6;35.893626,139.660526,6;35.893616,139.660772,6;35.893617,139.661011,6;35.893599,139.661253,6;35.893591,139.661504,6;35.893580,139.661743,6;35.893567,139.661968,6;35.893554,139.662176,6;35.893478,139.662320,5;35.893477,139.662548,5;35.893470,139.662770,5;35.893481,139.663002,5;35.893507,139.663223,5;35.893549,139.663443,5;35.893612,139.663666,5;35.893615,139.663890,5;35.893463,139.663986,6;35.893306,139.664057,6;35.893094,139.664056,6;35.892952,139.664063,8;35.892840,139.664190,9;35.892671,139.664228,10;35.892516,139.664324,10;35.892341,139.664388,11;35.892168,139.664444,11;35.892001,139.664491,12;35.891817,139.664547,12;35.891668,139.664607,12;35.891348,139.664669,12;35.891198,139.664765,13;35.891036,139.664819,13;35.890865,139.664879,13;35.890709,139.664931,13;35.890550,139.664998,13;35.890376,139.665055,14;35.890208,139.665109,14;35.890038,139.665158,14;35.889882,139.665221,14;35.889731,139.665280,14;35.889558,139.665341,14;35.889416,139.665383,14;35.889209,139.665456,11;35.889026,139.665511,11;35.888832,139.665569,10;35.888640,139.665613,10;35.888461,139.665681,9;35.888289,139.665719,9;35.888231,139.665505,9;35.888188,139.665282,8;35.888141,139.665060,8;35.888091,139.664862,10;35.887933,139.664905,10;35.887742,139.664950,9;35.887569,139.664937,9;35.887383,139.664891,9;35.887222,139.664972,9;35.887141,139.665163,10;35.887072,139.665372,11;35.886944,139.665528,12;35.886785,139.665457,14;35.886700,139.665275,15;35.886655,139.665066,16;35.886630,139.664857,17;35.886604,139.664661,17;35.886555,139.664448,17;35.886507,139.664239,16;35.886481,139.664013,16;35.886463,139.663792,16;35.886452,139.663579,15;35.886432,139.663363,16;35.886369,139.663159,16;35.886423,139.663170,16;35.886471,139.663403,16;35.886493,139.663632,16;35.886494,139.663861,16;35.886513,139.664092,16;35.886540,139.664298,16;35.886594,139.664501,17;35.886615,139.664602,17";
-  var TEST_AIDS = [
-    ["エイド1", 35.890651, 139.655544],
-    ["エイド2", 35.895709, 139.645740],
-    ["エイド3", 35.902822, 139.644780],
-    ["エイド4", 35.904004, 139.648702],
-    ["エイド5", 35.894281, 139.655395]
-  ];
-  $("testCourseBtn").addEventListener("click", function () {
-    var out = ['<?xml version="1.0" encoding="UTF-8"?>',
-      '<gpx version="1.1" creator="moko-testcourse" xmlns="http://www.topografix.com/GPX/1/1">'];
-    TEST_AIDS.forEach(function (a) {
-      out.push('<wpt lat="' + a[1] + '" lon="' + a[2] + '"><name>' + a[0] + '</name></wpt>');
-    });
-    out.push('<trk><name>テストコース 浦和区ラン</name><trkseg>');
-    TEST_TRACK.split(";").forEach(function (s) {
-      var v = s.split(",");
-      out.push('<trkpt lat="' + v[0] + '" lon="' + v[1] + '"><ele>' + v[2] + '</ele></trkpt>');
-    });
-    out.push('</trkseg></trk></gpx>');
-    loadGpxText(out.join("\n"), "テストコース（浦和区ラン 10.2km）", "urawa-test");
-  });
 
   window.addEventListener("resize", function () { drawChart(); });
+  // OSのダークモード切り替えに追随して、地図ラインと高低図の色を描き直す
+  if (window.matchMedia) {
+    var schemeMq = window.matchMedia("(prefers-color-scheme: dark)");
+    var onSchemeChange = function () { drawCourse(); };
+    if (schemeMq.addEventListener) schemeMq.addEventListener("change", onSchemeChange);
+    else if (schemeMq.addListener) schemeMq.addListener(onSchemeChange);
+  }
   drawChart();
   renderAids();
   updateNotifyBtn();
-  updateKaBtn();
-  updateStartUI();
-  updateFollowBtn();
   updateLocateBtn();
+  updateFollowBtn();
+  // 三点メニュー（右上）の開閉
+  var menuBtn = $("menuBtn"), menuDrop = $("menuDrop");
+  if (menuBtn && menuDrop) {
+    menuBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      menuDrop.classList.toggle("open");
+    });
+    menuDrop.addEventListener("click", function () { menuDrop.classList.remove("open"); });
+    document.addEventListener("click", function (ev) {
+      if (!menuDrop.contains(ev.target)) menuDrop.classList.remove("open");
+    });
+  }
+  startWatching();   // 開いたら前回の状態に関係なく必ずGPSを開始する（追従は初期状態ON）
   restoreCourse();
-  if (watchIntent) startWatching();
 })();
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBPKMQKp1tzAWU0b38IARg8KCUTgy4k_ZA&callback=__gpxMapReady&loading=async&language=ja&region=JP"></script>
