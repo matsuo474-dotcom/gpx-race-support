@@ -122,6 +122,7 @@
   <button class="btn secondary" id="followBtn" type="button">追従：OFF</button>
   <button class="btn secondary" id="fitBtn" type="button">コース全体</button>
   <button class="btn secondary" id="notifyBtn" type="button">エイド通知：OFF</button>
+  <button class="btn secondary" id="notifyTestBtn" type="button">通知テスト</button>
   <button class="btn secondary" id="keepAliveBtn" type="button">継続モード：OFF</button>
 </div>
 <div id="msg"></div>
@@ -907,6 +908,18 @@
   });
   $("fitBtn").addEventListener("click", function () {
     if (courseLine) fitCourse();
+  });
+  $("notifyTestBtn").addEventListener("click", function () {
+    var aid = aids.length ? aids[0] : { name: "テストエイド", dist: 2000 };
+    var fire = function () { fireAidNotify(aid, NOTIFY_DIST); };
+    if ("Notification" in window && Notification.permission === "default") {
+      try {
+        var r = Notification.requestPermission();
+        if (r && r.then) r.then(function () { fire(); }); else fire();
+      } catch (e) { fire(); }
+    } else {
+      fire();
+    }
   });
   $("notifyBtn").addEventListener("click", function () {
     notifyOn = !notifyOn;
