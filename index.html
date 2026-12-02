@@ -166,7 +166,7 @@
 </div>
 
 <footer>
-  使い方：レース前にGPXを読み込んでおき、走りながら「現在地を表示」を押すと、コース上の現在地点・残り距離・高低図上の位置が分かります。画面を閉じると位置の追跡は止まります。長時間の使用は電池を消費します。
+  使い方：レース前にGPXを読み込んでおき、走りながら「現在地を表示」を押すと、コース上の現在地点・残り距離・高低図上の位置が分かります。表示中はボタンが黄色くなります。前回表示したまま終わった場合は、次回起動時に自動で再開します。長時間の使用は電池を消費します。
 </footer>
 
 <script>
@@ -180,6 +180,9 @@
   var follow = false;
   try { follow = localStorage.getItem("gpxRaceSupport.follow") === "1"; } catch (e) { follow = false; }
   var watching = false;
+  var watchId = null;
+  var watchIntent = false;
+  try { watchIntent = localStorage.getItem("gpxRaceSupport.watching") === "1"; } catch (e) { watchIntent = false; }
 
   // ---------- エイド ----------
   var courseKey = null;  // コースの識別子（提供品情報と摂取計画のひも付け用）
@@ -858,18 +861,37 @@
   function onPosErr(err) {
     msg("位置情報を取得できませんでした（" + err.message + "）。端末の位置情報許可を確認してください。");
   }
-  $("locateBtn").addEventListener("click", function () {
+  function updateLocateBtn() {
+    var b = $("locateBtn");
+    if (!b) return;
+    b.textContent = watching ? "現在地を表示中（タップで停止）" : "現在地を表示";
+    b.classList.toggle("on", watching);
+  }
+  function startWatching() {
     if (!("geolocation" in navigator)) { msg("このブラウザは位置情報に対応していません。"); return; }
     if (watching) return;
     watching = true;
-    $("locateBtn").textContent = "現在地を表示中…";
-    navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    try { localStorage.setItem("gpxRaceSupport.watching", "1"); } catch (e) {}
+    watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     startKeepAlive();
     if (!follow) {
       follow = true;
       try { localStorage.setItem("gpxRaceSupport.follow", "1"); } catch (e) {}
       updateFollowBtn();
     }
+    updateLocateBtn();
+  }
+  function stopWatching() {
+    if (!watching) return;
+    watching = false;
+    try { localStorage.setItem("gpxRaceSupport.watching", "0"); } catch (e) {}
+    if (watchId != null && navigator.geolocation.clearWatch) { try { navigator.geolocation.clearWatch(watchId); } catch (e) {} }
+    watchId = null;
+    stopKeepAlive();
+    updateLocateBtn();
+  }
+  $("locateBtn").addEventListener("click", function () {
+    if (watching) stopWatching(); else startWatching();
   });
   function updateFollowBtn() {
     var b = $("followBtn");
@@ -1177,7 +1199,9 @@
   updateKaBtn();
   updateStartUI();
   updateFollowBtn();
+  updateLocateBtn();
   restoreCourse();
+  if (watchIntent) startWatching();
 })();
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBPKMQKp1tzAWU0b38IARg8KCUTgy4k_ZA&callback=__gpxMapReady&loading=async&language=ja&region=JP"></script>
