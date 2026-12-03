@@ -390,15 +390,17 @@
   function buildAids() {
     aids = [];
     var info = (courseKey && AID_INFO[courseKey]) || {};
-    wpts.forEach(function (w) {
-      if (w.name && (w.name.indexOf("エイド") >= 0 || /aid/i.test(w.name))) {
-        var inf = info[w.name] || null;
-        aids.push({
-          name: w.name, dist: w.dist,
-          drinks: inf ? inf.drinks : null,
-          foods: inf ? inf.foods : null
-        });
-      }
+    // GPX内のすべてのウェイポイントをエイドとして取り込む（名前では絞らない）。
+    // 名前が無いウェイポイントは、通知・摂取計画・エイド編集が名前をキーに使うため
+    // 取り込み順の仮名を付ける。
+    wpts.forEach(function (w, i) {
+      var aidName = w.name || ("ウェイポイント" + (i + 1));
+      var inf = info[aidName] || null;
+      aids.push({
+        name: aidName, dist: w.dist,
+        drinks: inf ? inf.drinks : null,
+        foods: inf ? inf.foods : null
+      });
     });
     // 手入力・編集（端末保存）を反映：削除→上書き→追加の順
     var ed = editsFor(courseKey);
