@@ -283,7 +283,7 @@
   var posIndex = -1;   // 現在地に最も近いコース点のindex
   var watching = false;
   var watchId = null;   // watchPositionのID（停止時にclearWatchするため）
-  var follow = true;    // 地図の現在地追従。追従ボタンでのみ切り替え、GPSを止めても状態を保持する
+  var follow = true;    // 地図の現在地追従。追従ボタンで切り替え、ユーザーが地図をドラッグ／ズームすると自動でOFFになる。GPSを止めても状態を保持する
 
   // ---------- エイド ----------
   var courseKey = null;  // コースの識別子（提供品情報と摂取計画のひも付け用）
@@ -520,7 +520,7 @@
   var gmap = null;          // google.maps.Map（地図タブ表示時に生成）
   var apiReady = false;     // Google Maps APIの読込完了フラグ
   var userMoved = false;    // ユーザーが自分で地図を動かしたか（再フィットで邪魔しないため）
-  var fitGuard = false;     // fitCourse自身によるズーム変更を「ユーザーが動かした」と誤認しないため
+  var fitGuard = false;     // アプリ側のプログラムによる地図移動（フィット・現在地センタリング等）を「ユーザーが動かした」と誤認しないため
   var lastMapW = 0, lastMapH = 0; // 地図コンテナの前回サイズ（変化検知用）
   var courseLine = null, startMarker = null, goalMarker = null;
   var mapExtras = [];       // ラベル等の付属オーバーレイ（コース再描画時に消す）
@@ -581,8 +581,18 @@
       streetViewControl: false, fullscreenControl: false
     });
     lastMapW = el.clientWidth; lastMapH = el.clientHeight;
-    gmap.addListener("dragstart", function () { userMoved = true; });
-    gmap.addListener("zoom_changed", function () { if (!fitGuard) userMoved = true; });
+    // ユーザーが地図をドラッグ／ズームしたら、その時点で追従を自動でOFFにする。
+    // dragstartはユーザーのドラッグでのみ発火する。zoom_changedはプログラム移動でも
+    // 発火するため、fitGuard中（アプリ側の移動）はユーザー操作とみなさない。
+    gmap.addListener("dragstart", function () {
+      userMoved = true;
+      if (follow) { follow = false; updateFollowBtn(); }
+    });
+    gmap.addListener("zoom_changed", function () {
+      if (fitGuard) return;
+      userMoved = true;
+      if (follow) { follow = false; updateFollowBtn(); }
+    });
     if (pts.length >= 2) drawMapCourse();
   }
 
@@ -590,8 +600,11 @@
     if (!gmap || !posMarker) return;
     var pp = posMarker.getPosition();
     if (!pp) return;
+    // アプリ側の移動なので、ズーム変更をユーザーのピンチ操作と誤認しないようガードする
+    fitGuard = true;
     gmap.panTo(pp);
     if (zoomIfWide && gmap.getZoom && gmap.getZoom() < 14) gmap.setZoom(15);
+    setTimeout(function () { fitGuard = false; }, 300);
   }
 
   window.__gpxMapReady = function () {
@@ -997,7 +1010,9 @@
   $("followBtn").addEventListener("click", function () {
     follow = !follow;
     updateFollowBtn();
-    if (follow) centerOnPos(true);
+    // 追従の再開は、コース全体へのリフィットやズーム変更はせず、
+    // 現在の地図の拡大率のままで現在地を中心にする
+    if (follow) centerOnPos(false);
   });
   $("notifyBtn").addEventListener("click", function () {
     notifyOn = !notifyOn;
