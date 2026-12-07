@@ -578,9 +578,14 @@
     gmap = new google.maps.Map(el, {
       center: { lat: 35.5, lng: 138.7 }, zoom: 11,
       mapTypeId: "roadmap",
-      // Googleマップ標準コントロールはすべて非表示（ピンチズーム等のジェスチャは既定のまま有効）
+      // 回転（二本指ひねり）にはベクター描画＋heading操作の有効化が必要。
+      // 未対応環境では renderingType が undefined になり従来のラスター描画に落ちる。
+      renderingType: google.maps.RenderingType ? google.maps.RenderingType.VECTOR : undefined,
+      headingInteractionEnabled: true,
+      // Googleマップ標準コントロールは非表示。回転コンパスだけは回した時に出て北へ戻せる
       mapTypeControl: false, zoomControl: false,
-      streetViewControl: false, fullscreenControl: false
+      streetViewControl: false, fullscreenControl: false,
+      rotateControl: true
     });
     lastMapW = el.clientWidth; lastMapH = el.clientHeight;
     // ユーザーが地図をドラッグ／ズームしたら、その時点で追従を自動でOFFにする。
@@ -591,6 +596,12 @@
       if (follow) { follow = false; updateFollowBtn(); }
     });
     gmap.addListener("zoom_changed", function () {
+      if (fitGuard) return;
+      userMoved = true;
+      if (follow) { follow = false; updateFollowBtn(); }
+    });
+    // 回転もユーザー操作として追従をOFFにする（アプリ側の移動では外れない）
+    gmap.addListener("heading_changed", function () {
       if (fitGuard) return;
       userMoved = true;
       if (follow) { follow = false; updateFollowBtn(); }
