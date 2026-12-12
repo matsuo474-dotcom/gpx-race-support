@@ -1297,6 +1297,33 @@
 
 
   window.addEventListener("resize", function () { drawChart(); });
+  // 画面ロック解除後にWebView全体が真っ黒のまま再描画されないことがあるため、
+  // 復帰時に強制的に再描画する（ダブルタップで直る症状への対策）
+  function forceRepaint() {
+    try {
+      var b = document.body;
+      b.style.transform = "translateZ(0)";
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          b.style.transform = "";
+          ensureMap();
+          syncMapSize(false);
+          drawChart();
+          updateStartUI();
+        });
+      });
+      setTimeout(function () { syncMapSize(false); drawChart(); }, 350);
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) forceRepaint();
+  });
+  window.addEventListener("pageshow", forceRepaint);
+  window.addEventListener("focus", forceRepaint);
+  try {
+    var CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (CapApp && CapApp.addListener) CapApp.addListener("resume", forceRepaint);
+  } catch (e) {}
   // OSのダークモード切り替えに追随して、地図ラインと高低図の色を描き直す
   if (window.matchMedia) {
     var schemeMq = window.matchMedia("(prefers-color-scheme: dark)");
