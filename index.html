@@ -918,6 +918,9 @@
   }
   function startKeepAlive() {
     if (!keepAliveOn) return;
+    // APK（ネイティブ判定あり）では無音再生による継続モードは不要。
+    // レーススタート後に画面ロック解除で真っ黒になる症状の原因候補のため止める。
+    if (typeof nativeAid !== "undefined" && nativeAid) return;
     try {
       if (!kaAudio) {
         kaAudio = document.createElement("audio");
