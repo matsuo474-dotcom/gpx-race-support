@@ -615,7 +615,7 @@
     if (!pp) return;
     // アプリ側の移動なので、ズーム変更をユーザーのピンチ操作と誤認しないようガードする
     fitGuard = true;
-    gmap.panTo(pp);
+    gmap.setCenter(pp);
     if (zoomIfWide && gmap.getZoom && gmap.getZoom() < 14) gmap.setZoom(15);
     setTimeout(function () { fitGuard = false; }, 300);
   }
@@ -966,7 +966,11 @@
         accCircle.setCenter(gl);
         accCircle.setRadius(pos.coords.accuracy || 0);
       }
-      if (follow) gmap.panTo(gl);
+      if (follow) {
+        var ctr = gmap.getCenter ? gmap.getCenter() : null;
+        if (!ctr || hav(loc, { lat: ctr.lat(), lon: ctr.lng() }) > 300) gmap.setCenter(gl);
+        else gmap.panTo(gl);
+      }
     }
     if (pts.length >= 2) {
       posIndex = nearestIndex(loc);
