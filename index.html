@@ -283,7 +283,8 @@
   var posIndex = -1;   // 現在地に最も近いコース点のindex
   var watching = false;
   var watchId = null;   // watchPositionのID（停止時にclearWatchするため）
-  var follow = true;    // 地図の現在地追従。追従ボタンで切り替え、ユーザーが地図をドラッグ／ズームすると自動でOFFになる。GPSを止めても状態を保持する
+  var follow = true;
+  var snapNext = true;    // 地図の現在地追従。追従ボタンで切り替え、ユーザーが地図をドラッグ／ズームすると自動でOFFになる。GPSを止めても状態を保持する
 
   // ---------- エイド ----------
   var courseKey = null;  // コースの識別子（提供品情報と摂取計画のひも付け用）
@@ -1015,7 +1016,7 @@
       }
       if (follow) {
         var ctr = gmap.getCenter ? gmap.getCenter() : null;
-        if (!ctr || hav(loc, { lat: ctr.lat(), lon: ctr.lng() }) > 300) gmap.setCenter(gl);
+        if (snapNext || !ctr || hav(loc, { lat: ctr.lat(), lon: ctr.lng() }) > 300) { gmap.setCenter(gl); snapNext = false; }
         else gmap.panTo(gl);
       }
     }
@@ -1355,6 +1356,7 @@
   // 画面ロック解除後にWebView全体が真っ黒のまま再描画されないことがあるため、
   // 復帰時に強制的に再描画する（ダブルタップで直る症状への対策）
   function forceRepaint() {
+    snapNext = true;
     try {
       var b = document.body;
       b.style.transform = "translateZ(0)";
