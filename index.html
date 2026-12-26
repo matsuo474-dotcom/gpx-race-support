@@ -1015,9 +1015,7 @@
         accCircle.setRadius(pos.coords.accuracy || 0);
       }
       if (follow) {
-        var ctr = gmap.getCenter ? gmap.getCenter() : null;
-        if (snapNext || !ctr || hav(loc, { lat: ctr.lat(), lon: ctr.lng() }) > 300) { gmap.setCenter(gl); snapNext = false; }
-        else gmap.panTo(gl);
+        gmap.setCenter(gl);
       }
     }
     if (pts.length >= 2) {
