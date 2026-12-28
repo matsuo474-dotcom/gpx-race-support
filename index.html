@@ -542,6 +542,14 @@
   }
 
   function ll(p) { return { lat: p.lat, lng: p.lon }; }
+  // 中心移動はアニメーションなしで即時に。setCenterはベクター地図で
+  // アニメーションして徐々に寄る動きになるため、moveCameraを使う
+  // （centerだけ渡せばzoom/heading/tiltは維持される）。
+  function jumpCenter(center) {
+    if (!gmap || !center) return;
+    if (gmap.moveCamera) gmap.moveCamera({ center: center });
+    else gmap.setCenter(center);
+  }
   function clearFromMap(obj) { if (obj) obj.setMap(null); }
 
   function fitCourse() {
@@ -565,9 +573,9 @@
     google.maps.event.trigger(gmap, "resize");
     if (follow && posMarker) {
       var pp = posMarker.getPosition();
-      if (pp) gmap.setCenter(pp);
+      if (pp) jumpCenter(pp);
     } else if ((refit || changed) && !userMoved && pts.length >= 2) fitCourse();
-    else if (c) gmap.setCenter(c);
+    else if (c) jumpCenter(c);
   }
 
   // 地図は「地図タブが表示されてコンテナに実サイズが付いてから」生成する。
@@ -616,7 +624,7 @@
     if (!pp) return;
     // アプリ側の移動なので、ズーム変更をユーザーのピンチ操作と誤認しないようガードする
     fitGuard = true;
-    gmap.setCenter(pp);
+    jumpCenter(pp);
     if (zoomIfWide && gmap.getZoom && gmap.getZoom() < 14) gmap.setZoom(15);
     setTimeout(function () { fitGuard = false; }, 300);
   }
@@ -1015,7 +1023,7 @@
         accCircle.setRadius(pos.coords.accuracy || 0);
       }
       if (follow) {
-        gmap.setCenter(gl);
+        jumpCenter(gl);
       }
     }
     if (pts.length >= 2) {
