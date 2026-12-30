@@ -1004,6 +1004,9 @@
   }
   // ---------- GPS ----------
   function onPos(pos) {
+    // 画面OFF中に溜まった古い位置が復帰時にまとめて届くと、地図が
+    // コース上を徐々に追いかける動きになる。古い位置は捨てて最新だけ使う。
+    if (pos.timestamp && Date.now() - pos.timestamp > 15000) return;
     var loc = { lat: pos.coords.latitude, lon: pos.coords.longitude };
     var gl = ll(loc);
     if (typeof pos.coords.heading === "number" && !isNaN(pos.coords.heading) && pos.coords.speed > 1) setHeading(pos.coords.heading);
