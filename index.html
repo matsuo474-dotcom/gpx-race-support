@@ -204,7 +204,7 @@
       <label class="menu-item" for="gpxFile">GPXを読み込む</label>
       <button class="menu-item" id="sampleBtn" type="button">サンプルで試す</button>
       <button class="menu-item" id="testCourseBtn" type="button">テストコース（浦和区ラン）</button>
-      <div class="menu-version">v2.0（ビルド: 2026-12-30 10:28）</div>
+      <div class="menu-version">v2.1（ビルド: 2026-12-31 17:20）</div>
     </div>
   </div>
   <input type="file" id="gpxFile" accept="*/*" style="display:none">
@@ -1368,19 +1368,39 @@
   // 復帰時に強制的に再描画する（ダブルタップで直る症状への対策）
   function forceRepaint() {
     snapNext = true;
+    // 画面を開いたら必ず追従ONにして現在地へ移動する（2026-12-31 本人希望）
+    follow = true;
+    try { updateFollowBtn(); } catch (e) {}
     try {
       var b = document.body;
+      // 真っ黒画面対策：合成レイヤーを作り直させる小技を複数重ねる。
+      // transformだけでは足りなかったため、opacityの微変更と強制リフロー、
+      // 時間差での複数回再描画まで行う（タップで直る症状＝再描画不足への対策）。
       b.style.transform = "translateZ(0)";
+      b.style.opacity = "0.99";
+      void b.offsetHeight;
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           b.style.transform = "";
+          b.style.opacity = "";
+          void b.offsetHeight;
           ensureMap();
           syncMapSize(false);
+          centerOnPos(false);
           drawChart();
           updateStartUI();
         });
       });
-      setTimeout(function () { syncMapSize(false); drawChart(); }, 350);
+      [120, 350, 800].forEach(function (ms) {
+        setTimeout(function () {
+          b.style.opacity = "0.999";
+          void b.offsetHeight;
+          b.style.opacity = "";
+          syncMapSize(false);
+          centerOnPos(false);
+          drawChart();
+        }, ms);
+      });
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", function () {
